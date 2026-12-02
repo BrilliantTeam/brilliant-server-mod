@@ -23,6 +23,7 @@ public final class ScriptImportScreen extends Screen {
 	private final Screen parent;
 	private final Consumer<String> onImported;
 	private String code;
+	private final String templateCode;
 	private Scripts.Data parsed;
 	private String error = "";
 	private double scroll;
@@ -31,15 +32,20 @@ public final class ScriptImportScreen extends Screen {
 	private ScriptView view;
 
 	public ScriptImportScreen(Screen parent, Consumer<String> onImported) {
-		this(parent, onImported, clipboardCode(), "匯入腳本");
+		this(parent, onImported, clipboardCode(), "匯入腳本", false);
 	}
 
-	public ScriptImportScreen(Screen parent, Consumer<String> onImported, String code, String title) {
+	public ScriptImportScreen(Screen parent, Consumer<String> onImported, String code, String title, boolean template) {
 		super(Component.literal(title));
 		this.parent = parent;
 		this.onImported = onImported;
 		this.code = code;
+		this.templateCode = template ? code : null;
 		update();
+	}
+
+	private boolean trusted() {
+		return code.equals(templateCode);
 	}
 
 	private static String clipboardCode() {
@@ -162,9 +168,10 @@ public final class ScriptImportScreen extends Screen {
 		if (!canImport()) {
 			return;
 		}
-		int added = Scripts.merge(parsed);
+		boolean trusted = trusted();
+		int added = Scripts.merge(parsed, trusted);
 		Scripts.save();
-		onImported.accept("已匯入 " + added + " 塊積木，放在新的分組");
+		onImported.accept("已匯入 " + added + " 塊積木，放在新的分組" + (trusted ? "" : "（先停用，確認內容後在分組選單啟用）"));
 		CommandMenuScreen.setScreen(parent);
 	}
 
@@ -253,7 +260,9 @@ public final class ScriptImportScreen extends Screen {
 	private String summary() {
 		int blocks = incomingBlocks();
 		long newVariables = parsed.variables.stream().filter(name -> !Scripts.data().variables.contains(name)).count();
-		String text = "共 " + parsed.groups.size() + " 個分組、" + blocks + " 塊積木" + (newVariables > 0 ? "、新增 " + newVariables + " 個變數" : "") + "，會加在新的分組";
+		int outbound = Scripts.outbound(parsed);
+		String text = "共 " + parsed.groups.size() + " 個分組、" + blocks + " 塊積木" + (newVariables > 0 ? "、新增 " + newVariables + " 個變數" : "")
+				+ (outbound > 0 ? "，其中 " + outbound + " 塊會送出訊息、指令或 Webhook" : "") + (trusted() ? "，會加在新的分組" : "，匯入後先停用");
 		String problem = Scripts.fitProblem(parsed);
 		return problem != null ? problem : text;
 	}

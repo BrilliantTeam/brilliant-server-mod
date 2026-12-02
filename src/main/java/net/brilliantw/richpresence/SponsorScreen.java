@@ -1,6 +1,5 @@
 package net.brilliantw.richpresence;
 
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -16,7 +15,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -283,7 +281,7 @@ public final class SponsorScreen extends Screen {
 
 	private void open(String url) {
 		if (url != null && !url.isBlank()) {
-			ConfirmLinkScreen.confirmLinkNow(this, URI.create(url));
+			RichText.openLink(this, url);
 		}
 	}
 

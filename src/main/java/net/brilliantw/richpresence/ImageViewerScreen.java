@@ -14,17 +14,19 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -42,6 +44,7 @@ public final class ImageViewerScreen extends Screen {
 
 	private static final int MAX_SIZE = 2048;
 	private static final int MAX_BYTES = 25 * 1024 * 1024;
+	static final long MAX_PIXELS = 40_000_000L;
 	private static final double MAX_ZOOM = 8;
 	private static final HttpClient HTTP = RPConfig.HTTP_REDIRECT;
 	private static int counter;
@@ -75,7 +78,7 @@ public final class ImageViewerScreen extends Screen {
 		}
 	}
 
-	private static boolean isDiscordMedia(URI uri) {
+	static boolean isDiscordMedia(URI uri) {
 		String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase(Locale.ROOT);
 		return "https".equalsIgnoreCase(uri.getScheme()) && uri.getPort() == -1
 				&& (host.equals("cdn.discordapp.com") || host.equals("media.discordapp.net") || host.matches("images-ext-\\d+\\.discordapp\\.net"));
@@ -93,11 +96,11 @@ public final class ImageViewerScreen extends Screen {
 			error = "圖片網址無效";
 			return;
 		}
-		if (!"https".equalsIgnoreCase(source.getScheme()) && !"http".equalsIgnoreCase(source.getScheme())) {
-			error = "圖片網址無效";
+		if (!isDiscordMedia(source)) {
+			error = "只能預覽 Discord 的圖片，請點「在瀏覽器開啟」";
 			return;
 		}
-		boolean proxied = !direct && isDiscordMedia(source);
+		boolean proxied = !direct;
 		URI target = proxied
 				? URI.create(RPConfig.WEBSITE_URL + "/api/announcements/media?u=" + URLEncoder.encode(url, StandardCharsets.UTF_8) + "&w=" + MAX_SIZE)
 				: source;
@@ -144,11 +147,27 @@ public final class ImageViewerScreen extends Screen {
 		}));
 	}
 
-	private static byte[] toPng(byte[] data) throws Exception {
-		BufferedImage source = ImageIO.read(new ByteArrayInputStream(data));
-		if (source == null) {
-			throw new IllegalArgumentException("unsupported");
+	static BufferedImage decode(byte[] data) throws Exception {
+		try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+			Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+			if (!readers.hasNext()) {
+				throw new IllegalArgumentException("unsupported");
+			}
+			ImageReader reader = readers.next();
+			try {
+				reader.setInput(input, true, true);
+				if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+					throw new IllegalStateException("圖片尺寸太大，請在瀏覽器開啟");
+				}
+				return reader.read(0);
+			} finally {
+				reader.dispose();
+			}
 		}
+	}
+
+	private static byte[] toPng(byte[] data) throws Exception {
+		BufferedImage source = decode(data);
 		double scale = Math.min(1, (double) MAX_SIZE / Math.max(source.getWidth(), source.getHeight()));
 		int width = Math.max(1, (int) Math.round(source.getWidth() * scale));
 		int height = Math.max(1, (int) Math.round(source.getHeight() * scale));
@@ -269,10 +288,7 @@ public final class ImageViewerScreen extends Screen {
 		}
 		if (browserChip().contains(event.x(), event.y())) {
 			Theme.click();
-			try {
-				ConfirmLinkScreen.confirmLinkNow(this, URI.create(url));
-			} catch (IllegalArgumentException ignored) {
-			}
+			RichText.openLink(this, url);
 			return true;
 		}
 		if (doubleClick && texture != null) {

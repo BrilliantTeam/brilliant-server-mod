@@ -97,7 +97,7 @@ public final class ScriptTemplateScreen extends Screen {
 		if (index >= 0) {
 			Theme.click();
 			ScriptTemplates.Template template = ScriptTemplates.ALL.get(index);
-			CommandMenuScreen.setScreen(new ScriptImportScreen(parent, onImported, template.code(), "範本：" + template.name()));
+			CommandMenuScreen.setScreen(new ScriptImportScreen(parent, onImported, template.code(), "範本：" + template.name(), true));
 			return true;
 		}
 		return super.mouseClicked(event, doubleClick);

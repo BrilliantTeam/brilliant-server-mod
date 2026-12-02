@@ -43,7 +43,7 @@ public final class ModUpdate {
 	private static final String API = RPConfig.WEBSITE_URL + "/api/mod/latest?mc=";
 	private static final long MAX_BYTES = 32L * 1024 * 1024;
 	private static final Pattern BUILD = Pattern.compile("^\\d+\\.\\d+\\.(\\d+)");
-	private static final Pattern FILE = Pattern.compile("^brilliant-server-mod-[0-9.]+\\+[0-9.]+\\.jar$");
+	private static final Pattern FILE = Pattern.compile("^brilliant-server-mod-([0-9.]+)\\+([0-9.]+)\\.jar$");
 	private static final HttpClient HTTP = RPConfig.HTTP_REDIRECT;
 	private static final Gson GSON = new Gson();
 
@@ -103,9 +103,15 @@ public final class ModUpdate {
 				.orElse(null);
 	}
 
+	static boolean signedTarget(String file, int build, int current, String mc) {
+		Matcher matcher = FILE.matcher(file == null ? "" : file);
+		return matcher.matches() && matcher.group(2).equals(mc) && buildOf(matcher.group(1)) == build && build > current;
+	}
+
 	public static boolean canInstall() {
 		Latest latest = available;
-		return latest != null && latest.sha256 != null && latest.sha256.matches("[0-9a-f]{64}") && latest.signature != null && !latest.signature.isBlank() && FILE.matcher(latest.file).matches()
+		return latest != null && latest.sha256 != null && latest.sha256.matches("[0-9a-f]{64}") && latest.signature != null && !latest.signature.isBlank()
+				&& signedTarget(latest.file, latest.build, currentBuild(), RPConfig.MINECRAFT_VERSION)
 				&& latest.url.startsWith(RPConfig.WEBSITE_URL + "/api/mod/download/") && currentJar() != null;
 	}
 

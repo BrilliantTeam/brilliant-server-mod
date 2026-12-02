@@ -654,7 +654,26 @@ public final class Scripts {
 		return null;
 	}
 
-	public static int merge(Data incoming) {
+	public static final Set<String> OUTBOUND = Set.of("say", "command", "say_channel", "reply", "msg", "wh_send");
+
+	public static int outbound(List<Block> blocks) {
+		int total = 0;
+		for (Block block : blocks) {
+			total += (OUTBOUND.contains(block.op) ? 1 : 0) + outbound(block.body) + outbound(block.elseBody);
+			for (Arg arg : block.args) {
+				if (arg.block != null) {
+					total += outbound(List.of(arg.block));
+				}
+			}
+		}
+		return total;
+	}
+
+	public static int outbound(Data incoming) {
+		return incoming.groups.stream().flatMap(group -> group.stacks.stream()).mapToInt(stack -> outbound(stack.blocks)).sum();
+	}
+
+	public static int merge(Data incoming, boolean enabled) {
 		if (fitProblem(incoming) != null) {
 			return 0;
 		}
@@ -672,6 +691,7 @@ public final class Scripts {
 		int added = 0;
 		for (Group group : incoming.groups) {
 			Group copy = new Group(uniqueName(group.name));
+			copy.enabled = enabled;
 			copy.variables = new ArrayList<>(group.variables);
 			copy.lists = new ArrayList<>(group.lists);
 			copy.notes = new ArrayList<>(group.notes);

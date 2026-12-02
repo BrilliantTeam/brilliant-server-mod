@@ -26,10 +26,10 @@ public final class UpdateHelper {
 	}
 
 	static boolean install(Path oldJar, Path newJar, Path target) throws IOException, InterruptedException {
-		for (int i = 0; i < ATTEMPTS; i++) {
+		Path backup = oldJar.resolveSibling(oldJar.getFileName() + ".bak");
+		for (int i = 0; i < ATTEMPTS && Files.exists(oldJar); i++) {
 			try {
-				Files.deleteIfExists(oldJar);
-				break;
+				Files.move(oldJar, backup, StandardCopyOption.REPLACE_EXISTING);
 			} catch (IOException e) {
 				Thread.sleep(RETRY_MS);
 			}
@@ -38,8 +38,15 @@ public final class UpdateHelper {
 			return false;
 		}
 		Path part = target.resolveSibling(target.getFileName() + ".part");
-		Files.copy(newJar, part, StandardCopyOption.REPLACE_EXISTING);
-		Files.move(part, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+		try {
+			Files.copy(newJar, part, StandardCopyOption.REPLACE_EXISTING);
+			Files.move(part, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+		} catch (IOException e) {
+			Files.deleteIfExists(part);
+			Files.move(backup, oldJar, StandardCopyOption.REPLACE_EXISTING);
+			throw e;
+		}
+		Files.deleteIfExists(backup);
 		return true;
 	}
 }

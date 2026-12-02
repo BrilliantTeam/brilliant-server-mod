@@ -1618,11 +1618,14 @@ public final class ScriptEngine {
 		}
 		switch (block.op) {
 			case "say" -> {
-				String text = eval(run, block.args.getFirst()).strip();
-				if (text.startsWith("/")) {
+				Scripts.Arg arg = block.args.getFirst();
+				String text = eval(run, arg).strip();
+				if (!text.startsWith("/")) {
+					queue(block, false, text);
+				} else if (arg.block == null) {
 					queue(block, true, text.substring(1));
 				} else {
-					queue(block, false, text);
+					fail(block, "組合出來的內容以 / 開頭，為了避免別人的訊息被當成指令已略過；要執行指令請改用「執行指令」積木：" + text);
 				}
 			}
 			case "command" -> queue(block, true, stripSlash(eval(run, block.args.getFirst())));
@@ -1631,7 +1634,9 @@ public final class ScriptEngine {
 				if (url.block != null) {
 					fail(block, "Webhook 網址要直接填在積木上，不能用其他積木組成");
 				} else {
-					String error = DiscordWebhooks.send(url.text, eval(run, block.args.get(1)), result -> Minecraft.getInstance().execute(() -> {
+					Scripts.Arg body = block.args.get(1);
+					boolean json = body.block == null || body.block.op.startsWith("wh_");
+					String error = DiscordWebhooks.send(url.text, eval(run, body), json, result -> Minecraft.getInstance().execute(() -> {
 						if (result.startsWith("⚠ ")) {
 							ScriptMonitor.alert(result.substring(2));
 						} else {

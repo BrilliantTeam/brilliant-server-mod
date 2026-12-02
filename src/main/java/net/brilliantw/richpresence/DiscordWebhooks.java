@@ -48,9 +48,9 @@ public final class DiscordWebhooks {
 		return "Webhook …" + (token.length() > 4 ? token.substring(token.length() - 4) : token);
 	}
 
-	public static JsonObject payload(String body) {
+	public static JsonObject payload(String body, boolean json) {
 		String text = body == null ? "" : body.strip();
-		if (text.startsWith("{")) {
+		if (json && text.startsWith("{")) {
 			JsonElement parsed;
 			try {
 				parsed = JsonParser.parseString(text);
@@ -60,7 +60,11 @@ public final class DiscordWebhooks {
 			if (!parsed.isJsonObject()) {
 				throw new IllegalArgumentException("內容看起來是 JSON，但格式不正確");
 			}
-			return parsed.getAsJsonObject();
+			JsonObject message = parsed.getAsJsonObject();
+			if (!message.has("allowed_mentions")) {
+				message.add("allowed_mentions", noMentions());
+			}
+			return message;
 		}
 		if (text.isEmpty()) {
 			throw new IllegalArgumentException("要傳送的內容是空的");
@@ -83,13 +87,13 @@ public final class DiscordWebhooks {
 		return payload.has("components") ? base + join + "wait=true&with_components=true" : base + join + "wait=true";
 	}
 
-	public static String send(String url, String body, Consumer<String> done) {
+	public static String send(String url, String body, boolean allowJson, Consumer<String> done) {
 		if (!validUrl(url)) {
 			return "Webhook 網址格式不對，要是 https://discord.com/api/webhooks/… 開頭的完整網址";
 		}
 		JsonObject payload;
 		try {
-			payload = payload(body);
+			payload = payload(body, allowJson);
 		} catch (IllegalArgumentException e) {
 			return e.getMessage();
 		}
@@ -354,19 +358,23 @@ public final class DiscordWebhooks {
 				"discord webhook urls pass");
 		check(!validUrl("https://evil.example/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz") && !validUrl("https://discord.com.evil.example/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz")
 				&& !validUrl("http://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyz") && !validUrl(PLACEHOLDER), "other hosts and plain http are rejected");
-		JsonObject plain = payload("哈囉 @everyone");
+		JsonObject plain = payload("哈囉 @everyone", true);
 		check(plain.get("content").getAsString().equals("哈囉 @everyone") && plain.getAsJsonObject("allowed_mentions").getAsJsonArray("parse").isEmpty(), "plain text never pings");
+		String forged = "{\"content\":\"@everyone\",\"username\":\"管理員\"}";
+		JsonObject relayed = payload(forged, false);
+		check(relayed.get("content").getAsString().equals(forged) && !relayed.has("username") && relayed.getAsJsonObject("allowed_mentions").getAsJsonArray("parse").isEmpty(), "chat text is never parsed as json");
+		check(payload(forged, true).getAsJsonObject("allowed_mentions").getAsJsonArray("parse").isEmpty(), "raw json without allowed_mentions never pings");
 		String embed = embedJson("標題", "內文", "#5865F2", and(fieldJson("等級", "10", true), fieldJson("金錢", "99", true)), "", "", "頁尾");
-		JsonObject sent = payload(message("", "機器人", "", embed));
+		JsonObject sent = payload(message("", "機器人", "", embed), true);
 		JsonObject first = sent.getAsJsonArray("embeds").get(0).getAsJsonObject();
 		check(first.get("color").getAsInt() == 0x5865F2 && first.getAsJsonArray("fields").size() == 2 && first.getAsJsonObject("footer").get("text").getAsString().equals("頁尾"), "embed with fields");
-		JsonObject card = payload(v2("", "", and(container("ff0000", and(text("**粗體**"), separator())), and(gallery("https://a.png https://b.png"), "純文字"))));
+		JsonObject card = payload(v2("", "", and(container("ff0000", and(text("**粗體**"), separator())), and(gallery("https://a.png https://b.png"), "純文字"))), true);
 		check(card.get("flags").getAsInt() == IS_COMPONENTS_V2 && card.getAsJsonArray("components").size() == 3
 				&& card.getAsJsonArray("components").get(2).getAsJsonObject().get("type").getAsInt() == 10, "v2 components, plain text becomes a text display");
 		check(endpoint("https://discord.com/api/webhooks/1/x", card).endsWith("?wait=true&with_components=true") && endpoint("https://discord.com/api/webhooks/1/x?thread_id=5", plain).endsWith("&wait=true"), "query flags");
 		boolean rejected = false;
 		try {
-			payload("{壞掉的");
+			payload("{壞掉的", true);
 		} catch (IllegalArgumentException e) {
 			rejected = true;
 		}

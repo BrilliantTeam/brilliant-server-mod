@@ -403,11 +403,11 @@ public final class Reauth {
 		needLogin = false;
 		nextCheck = 0;
 		if (!session.refreshToken().isEmpty()) {
-			Map<String, String> stored = stored();
-			stored.put(session.uuid().toString(), seal(session.refreshToken()));
 			try {
-				ModSettings.write(storeFile(), GSON.toJson(stored));
-			} catch (java.io.IOException e) {
+				Map<String, String> stored = stored();
+				stored.put(session.uuid().toString(), seal(session.refreshToken()));
+				writePrivate(storeFile(), GSON.toJson(stored));
+			} catch (java.io.IOException | IllegalStateException e) {
 				LOGGER.warn("無法儲存微軟登入資料", e);
 			}
 			saveToLauncher(session);
@@ -493,8 +493,27 @@ public final class Reauth {
 		try {
 			return SEALED + Base64.getEncoder().encodeToString(com.sun.jna.platform.win32.Crypt32Util.cryptProtectData(text.getBytes(StandardCharsets.UTF_8)));
 		} catch (Throwable e) {
-			LOGGER.warn("無法加密登入資料，改用未加密的方式保存", e);
-			return text;
+			throw new IllegalStateException("無法加密登入資料，這次不保存", e);
+		}
+	}
+
+	static void writePrivate(Path file, String text) throws java.io.IOException {
+		Path dir = file.toAbsolutePath().getParent();
+		boolean posix = dir.getFileSystem().supportedFileAttributeViews().contains("posix");
+		if (posix) {
+			Files.createDirectories(dir, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rwx------")));
+		} else {
+			Files.createDirectories(dir);
+		}
+		Path tmp = dir.resolve(file.getFileName() + ".part" + RANDOM.nextInt(Integer.MAX_VALUE));
+		try {
+			if (posix) {
+				Files.createFile(tmp, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+			}
+			Files.writeString(tmp, text);
+			Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+		} finally {
+			Files.deleteIfExists(tmp);
 		}
 	}
 
@@ -575,18 +594,11 @@ public final class Reauth {
 			return;
 		}
 		long exp = expiresAt(session.accessToken());
-		JsonArray accounts = upsertLauncherAccount(launcherAccounts(), session, exp > 0 ? exp / 1000L : System.currentTimeMillis() / 1000L + 3600);
-		Path file = home.resolve("accounts.json");
-		Path tmp = home.resolve("accounts.json.part" + RANDOM.nextInt(Integer.MAX_VALUE));
 		try {
-			Files.writeString(tmp, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(accounts));
-			Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-		} catch (java.io.IOException e) {
+			JsonArray accounts = upsertLauncherAccount(launcherAccounts(), session, exp > 0 ? exp / 1000L : System.currentTimeMillis() / 1000L + 3600);
+			writePrivate(home.resolve("accounts.json"), new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(accounts));
+		} catch (java.io.IOException | IllegalStateException e) {
 			LOGGER.warn("無法同步登入到輝煌啟動器", e);
-			try {
-				Files.deleteIfExists(tmp);
-			} catch (java.io.IOException ignored) {
-			}
 		}
 	}
 

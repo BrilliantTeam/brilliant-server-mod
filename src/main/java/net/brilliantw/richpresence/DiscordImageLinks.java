@@ -137,10 +137,16 @@ public final class DiscordImageLinks {
 			LOGGER.warn("No original image URL recorded for imagemap {}, falling back to the map preview", uuid);
 			return false;
 		}
-		if (VIDEO.matcher(image.url()).find()) {
+		URI uri;
+		try {
+			uri = repair(URI.create(image.url()));
+		} catch (IllegalArgumentException e) {
 			return false;
 		}
-		String url = repair(URI.create(image.url())).toString();
+		if (VIDEO.matcher(image.url()).find() || !ImageViewerScreen.isDiscordMedia(uri)) {
+			return false;
+		}
+		String url = uri.toString();
 		Minecraft.getInstance().execute(() -> CommandMenuScreen.setScreen(new ImageViewerScreen(url, image.name())));
 		return true;
 	}

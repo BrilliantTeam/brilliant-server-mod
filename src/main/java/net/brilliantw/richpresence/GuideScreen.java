@@ -1,7 +1,6 @@
 package net.brilliantw.richpresence;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
@@ -15,7 +14,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -402,7 +400,7 @@ public final class GuideScreen extends Screen {
 		}
 		if (browserChip().contains(mouseX, mouseY)) {
 			Theme.click();
-			ConfirmLinkScreen.confirmLinkNow(this, URI.create(browserUrl()));
+			RichText.openLink(this, browserUrl());
 			return true;
 		}
 		Rect l = list();

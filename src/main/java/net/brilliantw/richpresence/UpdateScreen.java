@@ -1,7 +1,6 @@
 package net.brilliantw.richpresence;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import java.net.URI;
 import java.util.List;
 import net.minecraft.client.gui.components.Button;
 //? if >=26.1 {
@@ -9,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
 /*import net.minecraft.client.gui.GuiGraphics;
 *///?}
-import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -49,7 +47,7 @@ public final class UpdateScreen extends Screen {
 		addRenderableWidget(Theme.button(Component.literal("在瀏覽器開啟"), b -> {
 			ModUpdate.Latest latest = ModUpdate.available();
 			if (latest != null) {
-				ConfirmLinkScreen.confirmLinkNow(this, URI.create(latest.page));
+				RichText.openLink(this, latest.page);
 			}
 		}, left() + WIDTH - 146, y, 136, 20));
 	}

@@ -52,6 +52,21 @@ class ReauthTest {
 	}
 
 	@Test
+	void writesTokenFilesOwnerOnly(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+		java.nio.file.Path file = dir.resolve("store").resolve("auth.json");
+		Reauth.writePrivate(file, "{}");
+		Reauth.writePrivate(file, "{\"a\":1}");
+		assertEquals("{\"a\":1}", java.nio.file.Files.readString(file));
+		if (file.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+			assertEquals("rw-------", java.nio.file.attribute.PosixFilePermissions.toString(java.nio.file.Files.getPosixFilePermissions(file)));
+			assertEquals("rwx------", java.nio.file.attribute.PosixFilePermissions.toString(java.nio.file.Files.getPosixFilePermissions(file.getParent())));
+		}
+		try (var listing = java.nio.file.Files.list(file.getParent())) {
+			assertEquals(1, listing.count());
+		}
+	}
+
+	@Test
 	void recognizesRateLimitAnywhereInCauseChain() {
 		org.junit.jupiter.api.Assertions.assertTrue(Reauth.rateLimited(new java.util.concurrent.CompletionException(new IllegalStateException("HTTP 429：{}"))));
 		org.junit.jupiter.api.Assertions.assertFalse(Reauth.rateLimited(new IllegalStateException("HTTP 400：bad")));
