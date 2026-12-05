@@ -171,8 +171,69 @@ public final class Theme {
 	}
 
 	public static void header(Gfx gfx, int x, int y, int w, int line) {
-		gfx.fill(x, y, x + w, y + HEADER_H, HEADER);
-		gfx.fill(x, y + HEADER_H - 1, x + w, y + HEADER_H, line);
+		header(gfx, x, y, w, HEADER_H, line);
+	}
+
+	public static void header(Gfx gfx, int x, int y, int w, int h, int line) {
+		gfx.fill(x, y, x + w, y + h, HEADER);
+		gfx.fill(x, y + h - 1, x + w, y + h, line);
+	}
+
+	public static final int CHIP_ROW = 20;
+
+	public static int[][] headerChips(int[] widths, int[] gaps, int firstRowLeft, int left, int right) {
+		int[][] at = new int[widths.length][];
+		int x = right;
+		int row = 0;
+		int limit = firstRowLeft;
+		for (int i = widths.length - 1; i >= 0; i--) {
+			if (x < right && x - widths[i] < limit) {
+				row++;
+				x = right;
+				limit = left;
+			}
+			x -= widths[i];
+			at[i] = new int[] { x, 6 + row * CHIP_ROW };
+			x -= gaps[i];
+		}
+		return at;
+	}
+
+	public static int headerHeight(int[][] chips) {
+		int rows = 0;
+		for (int[] chip : chips) {
+			rows = Math.max(rows, (chip[1] - 6) / CHIP_ROW);
+		}
+		return HEADER_H + rows * CHIP_ROW;
+	}
+
+	public static int firstRowLeft(int[][] chips, int right) {
+		int x = right;
+		for (int[] chip : chips) {
+			if (chip[1] == 6) {
+				x = Math.min(x, chip[0]);
+			}
+		}
+		return x;
+	}
+
+	public static void main(String[] args) {
+		int[] widths = { 40, 30, 50 };
+		int[] gaps = { 0, 4, 4 };
+		int[][] wide = headerChips(widths, gaps, 100, 6, 400);
+		check(headerHeight(wide) == HEADER_H && wide[2][0] == 350 && wide[1][0] == 316 && wide[0][0] == 272, "fits in one row");
+		int[][] narrow = headerChips(widths, gaps, 300, 6, 400);
+		check(headerHeight(narrow) == HEADER_H + CHIP_ROW && narrow[2][1] == 6 && narrow[1][1] == 6 && narrow[0][1] == 26 && narrow[0][0] == 360, "overflow wraps to the next row from the right");
+		check(firstRowLeft(narrow, 400) == 316, "first row left edge");
+		int[][] huge = headerChips(new int[] { 500 }, new int[] { 0 }, 300, 6, 400);
+		check(huge[0][1] == 6, "a lone chip stays on the first row");
+		System.out.println("Theme OK");
+	}
+
+	private static void check(boolean ok, String what) {
+		if (!ok) {
+			throw new AssertionError(what);
+		}
 	}
 
 	public static void footer(Gfx gfx, Font font, int x, int bottom, int w, String text, int color) {

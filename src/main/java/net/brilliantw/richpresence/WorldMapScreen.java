@@ -27,7 +27,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 
 public final class WorldMapScreen extends Screen {
-	private static final int HEADER = Theme.HEADER_H;
 	private static final int FOOTER = 16;
 	private static final double MIN_SCALE = 1.0 / 32;
 	private static final double MAX_SCALE = 8;
@@ -78,6 +77,7 @@ public final class WorldMapScreen extends Screen {
 	private long clearArmedAt;
 	private boolean layersOpen;
 	private Rect layersAnchor;
+	private int top = Theme.HEADER_H;
 	private Rect layersBox;
 	private MapMarkers.Area selectedArea;
 
@@ -107,7 +107,7 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private Rect mapArea() {
-		return new Rect(0, HEADER, width - (panelOpen() ? PANEL : 0), height - HEADER - FOOTER);
+		return new Rect(0, top, width - (panelOpen() ? PANEL : 0), height - top - FOOTER);
 	}
 
 	private boolean panelOpen() {
@@ -697,7 +697,7 @@ public final class WorldMapScreen extends Screen {
 
 	private void panel(Gfx gfx, int mouseX, int mouseY) {
 		int x = width - PANEL;
-		int top = HEADER;
+		int top = this.top;
 		int bottom = height - FOOTER;
 		gfx.fill(x, top, width, bottom, Theme.SIDEBAR);
 		gfx.fill(x, top, x + 1, bottom, 0xFF0B0E11);
@@ -1003,8 +1003,8 @@ public final class WorldMapScreen extends Screen {
 				new Layer("公開傳送點", "點擊圖示可直接傳送", view.markers() != null, () -> s.mapPublicHomes, () -> s.mapPublicHomes = !s.mapPublicHomes),
 				new Layer("資源再生", "琥珀色等待再生、紅色已可再生", true, () -> s.mapRegen, () -> s.mapRegen = !s.mapRegen));
 		int w = 196;
-		int x = Math.max(4, Math.min(layersAnchor.x() - w + 70, width - w - 4));
-		int y = HEADER + 2;
+		int x = Math.max(4, Math.min(layersAnchor.x() + layersAnchor.w() - w, width - w - 4));
+		int y = layersAnchor.y() + layersAnchor.h() + 2;
 		int h = list.size() * 26 + 8;
 		layersBox = new Rect(x, y, w, h);
 		gfx.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF0B0E11);
@@ -1186,35 +1186,76 @@ public final class WorldMapScreen extends Screen {
 		return arrow;
 	}
 
-	private int chip(Gfx gfx, int right, int y, String label, boolean selected, int mouseX, int mouseY, Runnable action) {
-		int w = font.width(label) + 12;
-		Rect r = new Rect(right - w, y, w, 14);
-		boolean hot = r.contains(mouseX, mouseY);
-		gfx.round(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), selected ? Theme.ACCENT_DIM : hot ? Theme.CHIP_HOVER : Theme.CHIP);
-		gfx.centered(font, label, r.x(), r.y(), r.w(), r.h(), selected ? Theme.ACCENT : Theme.TEXT);
-		if (action != null) {
-			hits.add(new Hit(r, action));
-		}
-		return r.x() - 4;
-	}
+	private record HeaderChip(String label, boolean selected, Runnable action, int gap) {}
 
 	private void header(Gfx gfx, int mouseX, int mouseY) {
-		Theme.header(gfx, 0, 0, width);
+		String title = view == null ? "地圖" : "地圖・" + WorldMaps.shardLabel(view.shard()) + "・" + WorldMaps.dimensionLabel(view.dimension()) + "・" + WorldMaps.layerLabel(view);
+		List<HeaderChip> chips = view == null ? List.of() : headerChips();
+		int[] widths = chips.stream().mapToInt(chip -> font.width(chip.label()) + 12).toArray();
+		int titleX = Theme.titleX(font, 0);
+		int[][] at = Theme.headerChips(widths, chips.stream().mapToInt(HeaderChip::gap).toArray(), titleX + Math.min(font.width(title), 60) + 6, 6, width - 6);
+		top = Theme.headerHeight(at);
+		Theme.header(gfx, 0, 0, width, top, Theme.ACCENT_DIM);
 		Theme.drawBack(gfx, font, 0, 0, mouseX, mouseY);
 		hits.add(new Hit(new Rect(6, 6, Theme.backWidth(font), 14), this::onClose));
-		String title = view == null ? "地圖" : "地圖・" + WorldMaps.shardLabel(view.shard()) + "・" + WorldMaps.dimensionLabel(view.dimension()) + "・" + WorldMaps.layerLabel(view);
-		gfx.text(font, title, Theme.titleX(font, 0), 9, Theme.ACCENT);
-		if (view == null) {
-			return;
+		gfx.text(font, Gfx.fit(font, title, Theme.firstRowLeft(at, width) - 6 - titleX), titleX, 9, Theme.ACCENT);
+		for (int i = 0; i < chips.size(); i++) {
+			HeaderChip chip = chips.get(i);
+			Rect r = new Rect(at[i][0], at[i][1], widths[i], 14);
+			boolean hot = r.contains(mouseX, mouseY);
+			gfx.round(r.x(), r.y(), r.x() + r.w(), r.y() + r.h(), chip.selected() ? Theme.ACCENT_DIM : hot ? Theme.CHIP_HOVER : Theme.CHIP);
+			gfx.centered(font, chip.label(), r.x(), r.y(), r.w(), r.h(), chip.selected() ? Theme.ACCENT : Theme.TEXT);
+			hits.add(new Hit(r, chip.action()));
+			if (chip.label().equals("圖層 ▾")) {
+				layersAnchor = r;
+			}
 		}
-		int right = width - 6;
-		right = chip(gfx, right, 6, "記錄點", false, mouseX, mouseY, () -> CommandMenuScreen.setScreen(new WaypointScreen(this, view)));
-		right = chip(gfx, right, 6, "回到我的位置", false, mouseX, mouseY, this::recenter);
-		right = chip(gfx, right, 6, "圖層 ▾", layersOpen, mouseX, mouseY, () -> layersOpen = !layersOpen);
-		layersAnchor = new Rect(right + 4, 6, 0, 14);
+	}
+
+	private List<HeaderChip> headerChips() {
+		List<HeaderChip> chips = new ArrayList<>();
+		if (SHARDS.contains(view.shard())) {
+			for (String shard : SHARDS) {
+				if (MapStore.layers(WorldMaps.view(shard, view.dimension(), WorldMaps.SURFACE).local()).isEmpty() && !shard.equals(view.shard())) {
+					continue;
+				}
+				chips.add(new HeaderChip(WorldMaps.shardLabel(shard), shard.equals(view.shard()), () -> switchTo(shard, view.dimension()), chips.isEmpty() ? 0 : 4));
+			}
+		}
+		int group = chips.size();
+		for (String dimension : DIMENSIONS) {
+			WorldMaps.View candidate = WorldMaps.view(view.shard(), dimension, WorldMaps.SURFACE);
+			if (MapStore.layers(candidate.local()).isEmpty() && !dimension.equals(view.dimension())) {
+				continue;
+			}
+			chips.add(new HeaderChip(WorldMaps.dimensionLabel(dimension), dimension.equals(view.dimension()), () -> switchTo(view.shard(), dimension), chips.size() == group && group > 0 ? 10 : chips.isEmpty() ? 0 : 4));
+		}
+		WorldMaps.View surface = WorldMaps.view(view.shard(), view.dimension(), WorldMaps.SURFACE);
+		List<String> caves = MapStore.layers(surface.local()).stream().filter(WorldMaps::isCave).sorted(java.util.Comparator.comparingInt(WorldMaps::bandOf).reversed()).toList();
+		if (!caves.isEmpty()) {
+			String label = view.cave() ? WorldMaps.layerLabel(view) : "地表";
+			chips.add(new HeaderChip(label + " ▾", view.cave(), () -> {
+				List<String> all = new ArrayList<>();
+				all.add(WorldMaps.SURFACE);
+				all.addAll(caves);
+				int index = all.indexOf(view.layer());
+				view = WorldMaps.view(view.shard(), view.dimension(), all.get((index + 1) % all.size()));
+			}, chips.isEmpty() ? 0 : 10));
+		}
+		int actions = chips.size();
+		if (SeedMaps.seed(view) != null) {
+			chips.add(new HeaderChip("種子地圖", seedMode, () -> {
+				seedMode = !seedMode;
+				if (seedMode) {
+					tab = Tab.STRUCTURES;
+				}
+				targetLabel = null;
+				highlight = -1;
+			}, chips.isEmpty() ? 0 : 10));
+		}
 		if (view.markers() != null) {
 			boolean querying = panelOpen() && (currentTab() == Tab.RESIDENCES || currentTab() == Tab.HOMES);
-			right = chip(gfx, right, 6, "查詢", querying, mouseX, mouseY, () -> {
+			chips.add(new HeaderChip("查詢", querying, () -> {
 				if (querying) {
 					queryOpen = false;
 					tab = Tab.STRUCTURES;
@@ -1223,51 +1264,12 @@ public final class WorldMapScreen extends Screen {
 					tab = Tab.RESIDENCES;
 				}
 				panelScroll = 0;
-			});
+			}, chips.size() == actions && actions > 0 ? 10 : chips.isEmpty() ? 0 : 4));
 		}
-		if (SeedMaps.seed(view) != null) {
-			right = chip(gfx, right, 6, "種子地圖", seedMode, mouseX, mouseY, () -> {
-				seedMode = !seedMode;
-				if (seedMode) {
-					tab = Tab.STRUCTURES;
-				}
-				targetLabel = null;
-				highlight = -1;
-			});
-		}
-		right -= 6;
-		WorldMaps.View surface = WorldMaps.view(view.shard(), view.dimension(), WorldMaps.SURFACE);
-		List<String> caves = MapStore.layers(surface.local()).stream().filter(WorldMaps::isCave).sorted(java.util.Comparator.comparingInt(WorldMaps::bandOf).reversed()).toList();
-		if (!caves.isEmpty()) {
-			String label = view.cave() ? WorldMaps.layerLabel(view) : "地表";
-			right = chip(gfx, right, 6, label + " ▾", view.cave(), mouseX, mouseY, () -> {
-				List<String> all = new ArrayList<>();
-				all.add(WorldMaps.SURFACE);
-				all.addAll(caves);
-				int index = all.indexOf(view.layer());
-				view = WorldMaps.view(view.shard(), view.dimension(), all.get((index + 1) % all.size()));
-			});
-			right -= 6;
-		}
-		for (int i = DIMENSIONS.size() - 1; i >= 0; i--) {
-			String dimension = DIMENSIONS.get(i);
-			WorldMaps.View candidate = WorldMaps.view(view.shard(), dimension, WorldMaps.SURFACE);
-			boolean available = !MapStore.layers(candidate.local()).isEmpty();
-			if (!available && !dimension.equals(view.dimension())) {
-				continue;
-			}
-			right = chip(gfx, right, 6, WorldMaps.dimensionLabel(dimension), dimension.equals(view.dimension()), mouseX, mouseY, () -> switchTo(view.shard(), dimension));
-		}
-		if (SHARDS.contains(view.shard())) {
-			right -= 6;
-			for (int i = SHARDS.size() - 1; i >= 0; i--) {
-				String shard = SHARDS.get(i);
-				if (MapStore.layers(WorldMaps.view(shard, view.dimension(), WorldMaps.SURFACE).local()).isEmpty() && !shard.equals(view.shard())) {
-					continue;
-				}
-				right = chip(gfx, right, 6, WorldMaps.shardLabel(shard), shard.equals(view.shard()), mouseX, mouseY, () -> switchTo(shard, view.dimension()));
-			}
-		}
+		chips.add(new HeaderChip("圖層 ▾", layersOpen, () -> layersOpen = !layersOpen, chips.size() == actions && actions > 0 ? 10 : chips.isEmpty() ? 0 : 4));
+		chips.add(new HeaderChip("回到我的位置", false, this::recenter, 4));
+		chips.add(new HeaderChip("記錄點", false, () -> CommandMenuScreen.setScreen(new WaypointScreen(this, view)), 4));
+		return chips;
 	}
 
 	private void switchTo(String shard, String dimension) {
@@ -1322,7 +1324,6 @@ public final class WorldMapScreen extends Screen {
 				left += (left.isEmpty() ? "" : "　") + "資源再生：" + MapMarkers.regenText(regen);
 			}
 		}
-		gfx.text(font, left, 6, y + 4, Theme.TEXT_SECONDARY);
 		boolean armed = clearArmedAt > 0 && System.currentTimeMillis() - clearArmedAt < 3000;
 		String clearLabel = armed ? "確定清除？" : "清除此地圖記憶";
 		int cw = font.width(clearLabel) + 10;
@@ -1339,8 +1340,13 @@ public final class WorldMapScreen extends Screen {
 			}
 		}));
 		String hint = "拖曳移動 · 滾輪縮放 · 右鍵新增記錄點 · 空白鍵回到自己" + (seedActive() ? " · 種子地圖依原版生成規則推算" : view.markers() != null ? " · 領地與傳送點來自伺服器網頁地圖" : "");
-		hint = Gfx.fit(font, hint, Math.max(0, clear.x() - font.width(left) - 24));
-		gfx.text(font, hint, clear.x() - font.width(hint) - 8, y + 4, Theme.TEXT_DIM);
+		left = Gfx.fit(font, left, clear.x() - 14);
+		gfx.text(font, left, 6, y + 4, Theme.TEXT_SECONDARY);
+		int room = clear.x() - font.width(left) - 24;
+		if (room >= 40) {
+			hint = Gfx.fit(font, hint, room);
+			gfx.text(font, hint, clear.x() - font.width(hint) - 8, y + 4, Theme.TEXT_DIM);
+		}
 	}
 
 	private void recenter() {
@@ -1362,7 +1368,7 @@ public final class WorldMapScreen extends Screen {
 		if (search != null) {
 			search.setFocused(false);
 		}
-		if (layersOpen && layersBox != null && !layersBox.contains(event.x(), event.y()) && !(event.y() < HEADER)) {
+		if (layersOpen && layersBox != null && !layersBox.contains(event.x(), event.y()) && !(event.y() < top)) {
 			layersOpen = false;
 			return true;
 		}

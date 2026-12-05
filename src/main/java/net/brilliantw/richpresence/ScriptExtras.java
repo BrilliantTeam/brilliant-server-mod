@@ -290,6 +290,9 @@ public final class ScriptExtras {
 		check(!code.contains("secret") && hook.args.getFirst().text.contains("secret"), "export hides the webhook url without touching the live script");
 		Scripts.Block imported = Scripts.parse(code).groups.getFirst().stacks.getFirst().blocks.getFirst().body.getFirst();
 		check(imported.args.getFirst().text.equals(DiscordWebhooks.PLACEHOLDER), "imported scripts never carry a webhook url");
+		List<String> undocumented = ScriptBlocks.all().stream().map(ScriptBlocks.Def::id).filter(id -> ScriptDocs.of(id) == null).toList();
+		check(undocumented.isEmpty(), "blocks without docs: " + undocumented);
+		check(ScriptDocs.of("s_block_near").contains(ScriptDocs.BLOCKS) && ScriptDocs.of("s_block_near").contains(ScriptDocs.MATCH), "range and name rules are attached");
 		System.out.println("ScriptExtras OK");
 	}
 

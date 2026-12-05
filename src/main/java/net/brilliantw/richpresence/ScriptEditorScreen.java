@@ -23,7 +23,6 @@ import net.minecraft.network.chat.Component;
 import static net.brilliantw.richpresence.ScriptView.*;
 
 public final class ScriptEditorScreen extends Screen {
-	private static final int HEADER = 26;
 	private static final int GROUP_BAR = 18;
 	private static final int CATS = 44;
 	private static final int MIN_FLYOUT = 150;
@@ -117,6 +116,10 @@ public final class ScriptEditorScreen extends Screen {
 	private double lastMouseX;
 	private double lastMouseY;
 	private int helpPage = -1;
+	private int top = Theme.HEADER_H;
+	private static final long HOVER_DELAY_MS = 500;
+	private String hoverKey;
+	private long hoverSince;
 	private ScriptTutorial tutorial;
 	private CommandSuggestionBox slotSuggestions;
 	private EditBox search;
@@ -154,7 +157,8 @@ public final class ScriptEditorScreen extends Screen {
 			}
 		});
 		addRenderableWidget(editor);
-		search = new EditBox(font, CATS + 6, HEADER + 4, flyout() - 12, 13, Component.literal("搜尋積木"));
+		top = Theme.HEADER_H + chips().stream().mapToInt(Chip::y).max().orElse(6) - 6;
+		search = new EditBox(font, CATS + 6, top + 4, flyout() - 12, 13, Component.literal("搜尋積木"));
 		search.setMaxLength(20);
 		Theme.hint(search, "搜尋積木…（Ctrl+F）");
 		search.setValue(query);
@@ -179,7 +183,7 @@ public final class ScriptEditorScreen extends Screen {
 	}
 
 	private boolean onDivider(double mx, double my) {
-		return my >= HEADER && Math.abs(mx - palette()) <= 3;
+		return my >= top && Math.abs(mx - palette()) <= 3;
 	}
 
 	private int areaX() {
@@ -187,12 +191,12 @@ public final class ScriptEditorScreen extends Screen {
 	}
 
 	private int areaY() {
-		return HEADER + GROUP_BAR;
+		return top + GROUP_BAR;
 	}
 
-	private record Tab(int index, int x, int w) {
+	private record Tab(int index, int x, int w, int top) {
 		boolean contains(double mx, double my) {
-			return mx >= x && mx < x + w && my >= HEADER + 2 && my < HEADER + GROUP_BAR - 2;
+			return mx >= x && mx < x + w && my >= top + 2 && my < top + GROUP_BAR - 2;
 		}
 	}
 
@@ -223,12 +227,12 @@ public final class ScriptEditorScreen extends Screen {
 				selectedX = x;
 				selectedW = w;
 			}
-			tabs.add(new Tab(i, x, w));
+			tabs.add(new Tab(i, x, w, 0));
 			x += w + 2;
 		}
 		if (groups.size() < Scripts.MAX_GROUPS) {
 			int w = font.width("＋ 新增分組") + 12;
-			tabs.add(new Tab(-1, x, w));
+			tabs.add(new Tab(-1, x, w, 0));
 			x += w + 2;
 		}
 		groupScroll.measure(Math.max(0, x - 2), groupViewW());
@@ -240,7 +244,7 @@ public final class ScriptEditorScreen extends Screen {
 		for (Tab tab : tabs) {
 			int tx = groupViewX() + tab.x() - groupScroll.offset();
 			if (tx + tab.w() > groupViewX() && tx < groupViewX() + groupViewW()) {
-				shifted.add(new Tab(tab.index(), tx, tab.w()));
+				shifted.add(new Tab(tab.index(), tx, tab.w(), top));
 			}
 		}
 		return shifted;
@@ -588,7 +592,7 @@ public final class ScriptEditorScreen extends Screen {
 		for (int i = 0; i < index; i++) {
 			x += font.width(labels[i]) + 12;
 		}
-		return new Chip(labels[index], x, font.width(labels[index]) + 10);
+		return new Chip(labels[index], x, 0, font.width(labels[index]) + 10);
 	}
 
 	private boolean debugButtonHit(Chip chip, double mx, double my) {
@@ -709,7 +713,7 @@ public final class ScriptEditorScreen extends Screen {
 	}
 
 	private boolean inPalette(double mx, double my) {
-		return mx < palette() && my >= HEADER;
+		return mx < palette() && my >= top;
 	}
 
 	private void layoutWorkspace() {
@@ -723,11 +727,11 @@ public final class ScriptEditorScreen extends Screen {
 	}
 
 	private int categoryStep() {
-		return Math.clamp((height - HEADER - 10) / ScriptBlocks.Category.values().length, 26, 32);
+		return Math.clamp((height - top - 10) / ScriptBlocks.Category.values().length, 26, 32);
 	}
 
 	private int paletteTop() {
-		return HEADER + SEARCH_H + 4;
+		return top + SEARCH_H + 4;
 	}
 
 	private int paletteMax() {
@@ -873,24 +877,29 @@ public final class ScriptEditorScreen extends Screen {
 	}
 	*///?}
 
-	private record Chip(String label, int x, int w) {
+	private record Chip(String label, int x, int y, int w) {
 		boolean contains(double mx, double my) {
-			return mx >= x && mx < x + w && my >= 6 && my < 20;
+			return mx >= x && mx < x + w && my >= y && my < y + 14;
 		}
 	}
 
 	private List<Chip> chips() {
 		List<Chip> chips = new ArrayList<>();
 		String[] labels = { "▶ 執行", "停止", debugMode ? "除錯：開" : "除錯：關", Scripts.data().enabled ? "已啟用" : "已停用", Scripts.data().monitor ? "視窗：開" : "視窗：關", "範本", "分享", "說明" };
-		int x = width - 8;
-		for (int i = labels.length - 1; i >= 0; i--) {
-			int w = font.width(labels[i]) + 12;
-			x -= w;
-			chips.add(0, new Chip(labels[i], x, w));
-			x -= 3;
+		int[] widths = new int[labels.length];
+		int[] gaps = new int[labels.length];
+		for (int i = 0; i < labels.length; i++) {
+			widths[i] = font.width(labels[i]) + 12;
+			gaps[i] = 3;
+		}
+		int[][] at = Theme.headerChips(widths, gaps, Theme.titleX(font, 0) + font.width(title) + 6, 6, width - 8);
+		for (int i = 0; i < labels.length; i++) {
+			chips.add(new Chip(labels[i], at[i][0], at[i][1], widths[i]));
 		}
 		return chips;
 	}
+
+
 
 	private void draw(Gfx gfx, int mouseX, int mouseY) {
 		view.editing = editing;
@@ -958,12 +967,12 @@ public final class ScriptEditorScreen extends Screen {
 			gfx.fill(x2 - 1, y1, x2, y2, SELECTED);
 		}
 
-		gfx.fill(0, HEADER, CATS, height, 0xFF1A2026);
-		gfx.fill(CATS, HEADER, palette(), height, 0xFF20272E);
+		gfx.fill(0, top, CATS, height, 0xFF1A2026);
+		gfx.fill(CATS, top, palette(), height, 0xFF20272E);
 		boolean dividerActive = resizingPalette || onDivider(mouseX, mouseY) && dragChunk == null && dragReporter == null;
-		gfx.fill(palette() - (dividerActive ? 2 : 1), HEADER, palette() + (dividerActive ? 1 : 0), height, dividerActive ? Theme.ACCENT : Theme.ACCENT_DIM);
+		gfx.fill(palette() - (dividerActive ? 2 : 1), top, palette() + (dividerActive ? 1 : 0), height, dividerActive ? Theme.ACCENT : Theme.ACCENT_DIM);
 		search.setWidth(flyout() - 12);
-		int cy = HEADER + 6;
+		int cy = top + 6;
 		for (ScriptBlocks.Category category : ScriptBlocks.Category.values()) {
 			int cx = CATS / 2;
 			boolean hovered = mouseX < CATS && mouseY >= cy && mouseY < cy + 30;
@@ -1000,19 +1009,19 @@ public final class ScriptEditorScreen extends Screen {
 		}
 		gfx.endScissor();
 
-		gfx.fill(areaX(), HEADER, width, areaY(), 0xFF1A2026);
+		gfx.fill(areaX(), top, width, areaY(), 0xFF1A2026);
 		List<Tab> visibleTabs = groupTabs();
-		gfx.scissor(groupViewX(), HEADER, groupViewX() + groupViewW(), areaY());
+		gfx.scissor(groupViewX(), top, groupViewX() + groupViewW(), areaY());
 		for (Tab tab : visibleTabs) {
 			boolean selected = tab.index() == Scripts.data().selected;
 			boolean hovered = tab.contains(mouseX, mouseY);
-			gfx.round(tab.x(), HEADER + 2, tab.x() + tab.w(), areaY() - 2, selected ? Theme.SELECTED : hovered ? Theme.CHIP_HOVER : Theme.CHIP);
+			gfx.round(tab.x(), top + 2, tab.x() + tab.w(), areaY() - 2, selected ? Theme.SELECTED : hovered ? Theme.CHIP_HOVER : Theme.CHIP);
 			if (selected) {
 				gfx.fill(tab.x(), areaY() - 3, tab.x() + tab.w(), areaY() - 2, 0xFFFFAB19);
 			}
 			String label = tab.index() < 0 ? "＋ 新增分組" : groupLabel(Scripts.data().groups.get(tab.index()));
 			boolean disabled = tab.index() >= 0 && !Scripts.data().groups.get(tab.index()).enabled;
-			gfx.centered(font, label, tab.x(), HEADER + 2, tab.w(), GROUP_BAR - 4, disabled ? Theme.TEXT_DIM : Theme.TEXT);
+			gfx.centered(font, label, tab.x(), top + 2, tab.w(), GROUP_BAR - 4, disabled ? Theme.TEXT_DIM : Theme.TEXT);
 		}
 		gfx.endScissor();
 		if (groupScroll.overflow()) {
@@ -1023,17 +1032,22 @@ public final class ScriptEditorScreen extends Screen {
 					groupScroll.dragging() || inGroupScrollbar(mouseX, mouseY) ? Theme.ACCENT : 0xC0FFAB19);
 		}
 
-		Theme.header(gfx, 0, 0, width);
+		List<Chip> chips = chips();
+		Theme.header(gfx, 0, 0, width, top, Theme.ACCENT_DIM);
 		Theme.drawBack(gfx, font, 0, 0, mouseX, mouseY);
 		gfx.text(font, title.getString(), Theme.titleX(font, 0), 9, Theme.ACCENT);
 		String counter = Scripts.count() + " / " + Scripts.MAX_BLOCKS + " 塊 · " + Math.round(zoom * 100) + "%" + (selected.isEmpty() ? "" : " · 已選取 " + selected.size() + " 組");
-		gfx.text(font, counter, Theme.titleX(font, 0) + font.width(title) + 10, 9, Theme.TEXT_DIM);
-		for (Chip chip : chips()) {
+		int counterX = Theme.titleX(font, 0) + font.width(title) + 10;
+		int counterW = chips.stream().filter(chip -> chip.y() == 6).mapToInt(Chip::x).min().orElse(width) - 6 - counterX;
+		if (counterW >= font.width("0 / 0…")) {
+			gfx.text(font, Gfx.fit(font, counter, counterW), counterX, 9, Theme.TEXT_DIM);
+		}
+		for (Chip chip : chips) {
 			boolean enabledChip = chip.label().startsWith("已");
 			int bg = chip.contains(mouseX, mouseY) ? Theme.CHIP_HOVER : Theme.CHIP;
-			gfx.round(chip.x(), 6, chip.x() + chip.w(), 20, bg);
+			gfx.round(chip.x(), chip.y(), chip.x() + chip.w(), chip.y() + 14, bg);
 			int color = chip.label().startsWith("▶") ? Theme.SUCCESS : enabledChip ? (Scripts.data().enabled ? Theme.SUCCESS : Theme.DANGER) : Theme.TEXT;
-			gfx.centered(font, chip.label(), chip.x(), 6, chip.w(), 14, color);
+			gfx.centered(font, chip.label(), chip.x(), chip.y(), chip.w(), 14, color);
 		}
 
 		String hint;
@@ -1104,22 +1118,30 @@ public final class ScriptEditorScreen extends Screen {
 				gfx.label(font, menu.get(i).label(), x + 6, oy, 14, Theme.TEXT);
 			}
 		}
-		if (dragChunk == null && dragReporter == null && menu == null && popup == null && inWorkspace(mouseX, mouseY)) {
+		boolean idle = dragChunk == null && dragReporter == null && pressNode == null && menu == null && popup == null && editing == null && helpPage < 0;
+		String warning = null;
+		if (idle && inWorkspace(mouseX, mouseY)) {
 			for (Placed p : placed) {
 				Node flagged = view.badgeAt(p.nodes(), lx(mouseX), ly(mouseY));
 				if (flagged != null) {
-					List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.literal(view.issues.get(flagged.block)), 200);
-					int w = lines.stream().mapToInt(font::width).max().orElse(0) + 10;
-					int h = lines.size() * 10 + 6;
-					int tx = Math.min(mouseX + 8, width - w - 2);
-					int ty = Math.min(mouseY + 8, height - h - 2);
-					gfx.fill(tx - 1, ty - 1, tx + w + 1, ty + h + 1, WARNING);
-					gfx.fill(tx, ty, tx + w, ty + h, 0xF0202428);
-					for (int i = 0; i < lines.size(); i++) {
-						gfx.text(font, lines.get(i), tx + 5, ty + 4 + i * 10, Theme.TEXT);
-					}
+					warning = view.issues.get(flagged.block);
 					break;
 				}
+			}
+		}
+		Node hovered = idle && warning == null ? hoveredNode(mouseX, mouseY) : null;
+		long now = System.currentTimeMillis();
+		String key = hovered == null ? null : hovered.block.op + "@" + hovered.x + "," + hovered.y;
+		if (!java.util.Objects.equals(key, hoverKey)) {
+			hoverKey = key;
+			hoverSince = now;
+		}
+		if (warning != null) {
+			tooltip(gfx, warning, mouseX, mouseY, WARNING);
+		} else if (hovered != null && now - hoverSince >= HOVER_DELAY_MS) {
+			String doc = ScriptDocs.of(hovered.block.op);
+			if (doc != null) {
+				tooltip(gfx, doc, mouseX, mouseY, Theme.ACCENT_DIM);
 			}
 		}
 		if (bubble != null && System.currentTimeMillis() < bubbleUntil) {
@@ -1147,9 +1169,9 @@ public final class ScriptEditorScreen extends Screen {
 		int x = (width - helpW()) / 2;
 		int y = (height - helpH()) / 2 + helpH() - 22;
 		return switch (index) {
-			case 0 -> new Chip("上一頁", x + 8, 50);
-			case 1 -> new Chip(helpPage == ScriptTutorial.TITLES.length - 1 ? "開始使用" : "下一頁", x + helpW() - 58, 50);
-			default -> new Chip("略過", x + helpW() - 58 - 46, 40);
+			case 0 -> new Chip("上一頁", x + 8, 0, 50);
+			case 1 -> new Chip(helpPage == ScriptTutorial.TITLES.length - 1 ? "開始使用" : "下一頁", x + helpW() - 58, 0, 50);
+			default -> new Chip("略過", x + helpW() - 58 - 46, 0, 40);
 		};
 	}
 
@@ -1589,7 +1611,7 @@ public final class ScriptEditorScreen extends Screen {
 	private void dropChunk(double screenX, double screenY) {
 		List<Scripts.Block> chunk = dragChunk;
 		dragChunk = null;
-		if (inPalette(screenX, screenY) || screenY < HEADER) {
+		if (inPalette(screenX, screenY) || screenY < top) {
 			return;
 		}
 		double mx = lx(screenX);
@@ -1615,7 +1637,7 @@ public final class ScriptEditorScreen extends Screen {
 	private void dropReporter(double screenX, double screenY) {
 		Scripts.Block reporter = dragReporter;
 		dragReporter = null;
-		if (inPalette(screenX, screenY) || screenY < HEADER) {
+		if (inPalette(screenX, screenY) || screenY < top) {
 			return;
 		}
 		double mx = lx(screenX);
@@ -1824,7 +1846,7 @@ public final class ScriptEditorScreen extends Screen {
 			}
 			return true;
 		}
-		if (my < HEADER) {
+		if (my < top) {
 			if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 				if (Theme.backHit(font, 0, 0, mx, my)) {
 					Theme.click();
@@ -1872,7 +1894,7 @@ public final class ScriptEditorScreen extends Screen {
 			return false;
 		}
 		if (mx < CATS) {
-			int index = (int) ((my - HEADER - 6) / categoryStep());
+			int index = (int) ((my - top - 6) / categoryStep());
 			ScriptBlocks.Category[] categories = ScriptBlocks.Category.values();
 			if (index >= 0 && index < categories.length) {
 				if (!query.isEmpty()) {
@@ -1969,6 +1991,35 @@ public final class ScriptEditorScreen extends Screen {
 		selectToX = sxPress;
 		selectToY = syPress;
 		return true;
+	}
+
+	private Node hoveredNode(int mouseX, int mouseY) {
+		if (inPalette(mouseX, mouseY)) {
+			if (mouseY < paletteTop()) {
+				return null;
+			}
+			for (PaletteItem item : palette) {
+				Node hit = item.node() == null ? null : view.nodeAt(List.of(item.node()), mouseX, mouseY);
+				if (hit != null) {
+					return hit;
+				}
+			}
+			return null;
+		}
+		return inWorkspace(mouseX, mouseY) && !inMinimap(mouseX, mouseY) ? nodeAtWorkspace(lx(mouseX), ly(mouseY)) : null;
+	}
+
+	private void tooltip(Gfx gfx, String text, int mouseX, int mouseY, int border) {
+		List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.literal(text), 220);
+		int w = lines.stream().mapToInt(font::width).max().orElse(0) + 10;
+		int h = lines.size() * 10 + 6;
+		int tx = Math.max(2, Math.min(mouseX + 8, width - w - 2));
+		int ty = Math.max(2, Math.min(mouseY + 8, height - h - 2));
+		gfx.fill(tx - 1, ty - 1, tx + w + 1, ty + h + 1, border);
+		gfx.fill(tx, ty, tx + w, ty + h, 0xF0202428);
+		for (int i = 0; i < lines.size(); i++) {
+			gfx.text(font, lines.get(i), tx + 5, ty + 4 + i * 10, Theme.TEXT);
+		}
 	}
 
 	private Node nodeAtWorkspace(double mx, double my) {
@@ -2113,7 +2164,7 @@ public final class ScriptEditorScreen extends Screen {
 		if (slotSuggestions != null && slotSuggestions.mouseScrolled(scrollY)) {
 			return true;
 		}
-		if (mouseX >= areaX() && mouseY >= HEADER && mouseY < areaY()) {
+		if (mouseX >= areaX() && mouseY >= top && mouseY < areaY()) {
 			groupTabs();
 			groupScroll.scrollBy((int) Math.round(-(scrollY != 0 ? scrollY : scrollX) * 24));
 		} else if (mouseX < palette()) {

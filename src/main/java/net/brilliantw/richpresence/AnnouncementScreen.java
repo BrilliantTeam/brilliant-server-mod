@@ -31,7 +31,6 @@ public final class AnnouncementScreen extends Screen {
 
 	private record Card(AnnouncementStore.Message message, int y, int height, RichText.Layout content) {}
 
-	private static final int HEADER = Theme.HEADER_H;
 	private static final int FOOTER = Theme.FOOTER_H;
 	private static final int PAD = 7;
 	private static final int CARD_GAP = 6;
@@ -95,7 +94,8 @@ public final class AnnouncementScreen extends Screen {
 
 	private Rect list() {
 		Rect p = panel();
-		return new Rect(p.x() + 8, p.y() + HEADER + 6, p.w() - 16, p.h() - HEADER - FOOTER - 10);
+		int header = Theme.headerHeight(rightChips());
+		return new Rect(p.x() + 8, p.y() + header + 6, p.w() - 16, p.h() - header - FOOTER - 10);
 	}
 
 	private List<Rect> tabs() {
@@ -115,16 +115,25 @@ public final class AnnouncementScreen extends Screen {
 		return unread > 0 && !b.key.equals(board) ? b.label + " " + unread : b.label;
 	}
 
-	private Rect refreshChip() {
+	private int[][] rightChips() {
 		Rect p = panel();
-		int w = font.width("重新整理") + 12;
-		return new Rect(p.x() + p.w() - 8 - w, p.y() + 6, w, CHIP_HEIGHT);
+		List<Rect> tabs = tabs();
+		int left = tabs.isEmpty() ? Theme.titleX(font, p.x()) + font.width(title) + 12 : tabs.getLast().x() + tabs.getLast().w() + 6;
+		return Theme.headerChips(new int[] { font.width("網站") + 12, font.width("重新整理") + 12 }, new int[] { 0, 3 }, left - p.x(), 8, p.w() - 8);
+	}
+
+	private Rect refreshChip() {
+		return rightChip(1, "重新整理");
 	}
 
 	private Rect websiteChip() {
-		Rect refresh = refreshChip();
-		int w = font.width("網站") + 12;
-		return new Rect(refresh.x() - 3 - w, refresh.y(), w, CHIP_HEIGHT);
+		return rightChip(0, "網站");
+	}
+
+	private Rect rightChip(int index, String label) {
+		Rect p = panel();
+		int[] at = rightChips()[index];
+		return new Rect(p.x() + at[0], p.y() + at[1], font.width(label) + 12, CHIP_HEIGHT);
 	}
 
 	private Rect retryChip() {
@@ -200,7 +209,7 @@ public final class AnnouncementScreen extends Screen {
 		Rect p = panel();
 		Theme.panel(gfx, p.x(), p.y(), p.x() + p.w(), p.y() + p.h());
 		Theme.watermark(gfx, p.x(), p.y(), p.w(), p.h());
-		Theme.header(gfx, p.x(), p.y(), p.w());
+		Theme.header(gfx, p.x(), p.y(), p.w(), Theme.headerHeight(rightChips()), Theme.ACCENT_DIM);
 		gfx.text(font, title.getString(), Theme.titleX(font, p.x()), p.y() + 9, Theme.ACCENT);
 		Theme.drawBack(gfx, font, p.x(), p.y(), mouseX, mouseY);
 
