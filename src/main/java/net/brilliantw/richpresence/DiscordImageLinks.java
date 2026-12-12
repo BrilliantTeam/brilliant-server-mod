@@ -72,7 +72,11 @@ public final class DiscordImageLinks {
 		}
 		remember(message.getString());
 		MutableComponent out = Component.empty();
+		//? if >=26.4 {
+		/*message.visitUnbounded((Style style, String text) -> {
+		*///?} else {
 		message.visit((Style style, String text) -> {
+		//?}
 			Matcher matcher = DISCORD_URL.matcher(text);
 			int last = 0;
 			while (matcher.find()) {
@@ -172,7 +176,11 @@ public final class DiscordImageLinks {
 		remember(message.getString());
 		String[] pending = new String[1];
 		StringBuilder name = new StringBuilder();
+		//? if >=26.4 {
+		/*message.visitUnbounded((Style style, String text) -> {
+		*///?} else {
 		message.visit((Style style, String text) -> {
+		//?}
 			ClickEvent click = style.getClickEvent();
 			if (click instanceof ClickEvent.RunCommand run) {
 				Matcher matcher = IMAGEMAP.matcher(run.command());

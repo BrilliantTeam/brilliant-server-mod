@@ -50,7 +50,10 @@ public abstract class HudMixin {
 	}
 	*///?}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
+	private void brilliant$renderPrivateWindow(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+	*///?} else if >=26.1 {
 	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V", at = @At("TAIL"))
 	private void brilliant$renderPrivateWindow(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
 	//?} else {

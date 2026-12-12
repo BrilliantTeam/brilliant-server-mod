@@ -19,7 +19,7 @@
 ## 安裝
 
 1. 安裝 [Fabric Loader](https://fabricmc.net/use/installer/) 與 [Fabric API](https://modrinth.com/mod/fabric-api)
-2. 到 [輝煌官網](https://www.brilliantw.net/mod/) 下載對應自己遊戲版本的 jar，放進 `.minecraft/mods/`（支援 1.21.11、26.1 ~ 26.3）
+2. 到 [輝煌官網](https://www.brilliantw.net/mod/) 下載對應自己遊戲版本的 jar，放進 `.minecraft/mods/`（支援 1.21.11、26.1 ~ 26.4）
 3. 需要 Discord 遊玩狀態時，在背景開啟 Discord 桌面版
 
 ## 網路與資料

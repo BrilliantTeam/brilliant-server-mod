@@ -200,7 +200,11 @@ public final class PrivateMessages {
 	}
 
 	static void learnNames(Component message) {
+		//? if >=26.4 {
+		/*message.visitUnbounded((Style style, String text) -> {
+		*///?} else {
 		message.visit((Style style, String text) -> {
+		//?}
 			String command = style.getClickEvent() instanceof ClickEvent.SuggestCommand suggest ? suggest.command()
 					: style.getClickEvent() instanceof ClickEvent.RunCommand run ? run.command() : null;
 			String display = ChatFormatting.stripFormatting(text).strip();

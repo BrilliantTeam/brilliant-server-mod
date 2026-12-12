@@ -11,7 +11,6 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 public final class RemoteImages {
@@ -115,7 +114,7 @@ public final class RemoteImages {
 				return false;
 			}
 			if (eldest.getValue().texture != null) {
-				Minecraft.getInstance().getTextureManager().release(eldest.getValue().texture);
+				DynamicTexture.release(eldest.getValue().texture);
 			}
 			return true;
 		}
@@ -164,7 +163,7 @@ public final class RemoteImages {
 					created.width = created.animation != null ? created.animation.frameWidth() : image.getWidth();
 					created.height = created.animation != null ? created.animation.frameHeight() : image.getHeight();
 					created.texture = Identifier.fromNamespaceAndPath("brilliant-server-mod", "announcement/" + counter++);
-					Minecraft.getInstance().getTextureManager().register(created.texture, new DynamicTexture(() -> "brilliant-server-mod announcement image", image));
+					new DynamicTexture(() -> "brilliant-server-mod announcement image", image).register(created.texture);
 					created.state = State.READY;
 				} catch (Exception e) {
 					created.texture = null;

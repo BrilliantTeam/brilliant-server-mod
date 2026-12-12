@@ -98,7 +98,7 @@ public final class PrivateWindow {
 		input.setMaxLength(256);
 		input.setValue(draft);
 		input.setResponder(value -> draft = value);
-		input.visible = false;
+		Gfx.show(input, false);
 		return input;
 	}
 
@@ -107,7 +107,7 @@ public final class PrivateWindow {
 	}
 
 	public static boolean inputFocused(ChatScreen screen) {
-		return input != null && input.visible && screen.getFocused() == input;
+		return input != null && Gfx.visible(input) && screen.getFocused() == input;
 	}
 
 	public static void insert(ChatScreen screen, String text) {
@@ -303,7 +303,7 @@ public final class PrivateWindow {
 	public static void render(Gfx gfx, int screenWidth, int screenHeight, int mouseX, int mouseY, boolean interactive) {
 		boolean shown = visible();
 		if (input != null) {
-			input.visible = shown && expandedInteractive(interactive);
+			Gfx.show(input, shown && expandedInteractive(interactive));
 		}
 		if (!shown) {
 			popup = Popup.NONE;

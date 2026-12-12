@@ -29,7 +29,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -142,7 +141,7 @@ public final class ImageViewerScreen extends Screen {
 			imageWidth = animation != null ? animation.frameWidth() : image.getWidth();
 			imageHeight = animation != null ? animation.frameHeight() : image.getHeight();
 			texture = Identifier.fromNamespaceAndPath("brilliant-server-mod", "viewer/" + counter++);
-			Minecraft.getInstance().getTextureManager().register(texture, new DynamicTexture(() -> "brilliant-server-mod image viewer", image));
+			new DynamicTexture(() -> "brilliant-server-mod image viewer", image).register(texture);
 			shown = texture;
 		}));
 	}
@@ -225,7 +224,15 @@ public final class ImageViewerScreen extends Screen {
 		panY = Math.clamp(panY, -maxY, maxY);
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		draw(new Gfx(graphics), mouseX, mouseY);
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		draw(new Gfx(graphics), mouseX, mouseY);
@@ -327,7 +334,7 @@ public final class ImageViewerScreen extends Screen {
 
 	private static void releaseShown() {
 		if (shown != null) {
-			Minecraft.getInstance().getTextureManager().release(shown);
+			DynamicTexture.release(shown);
 			shown = null;
 		}
 	}

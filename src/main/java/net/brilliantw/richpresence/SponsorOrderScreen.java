@@ -18,7 +18,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 *///?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -90,7 +89,7 @@ public final class SponsorOrderScreen extends Screen {
 			barcodeWidth = image.getWidth();
 			barcodeHeight = image.getHeight();
 			barcode = Identifier.fromNamespaceAndPath("brilliant-server-mod", "sponsor_barcode/" + counter++);
-			Minecraft.getInstance().getTextureManager().register(barcode, new DynamicTexture(() -> "brilliant-server-mod sponsor barcode", image));
+			new DynamicTexture(() -> "brilliant-server-mod sponsor barcode", image).register(barcode);
 		}));
 	}
 
@@ -116,7 +115,15 @@ public final class SponsorOrderScreen extends Screen {
 		}
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		draw(new Gfx(graphics), mouseX, mouseY);
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		draw(new Gfx(graphics), mouseX, mouseY);
@@ -293,7 +300,7 @@ public final class SponsorOrderScreen extends Screen {
 	public void onClose() {
 		closed = true;
 		if (barcode != null) {
-			Minecraft.getInstance().getTextureManager().release(barcode);
+			DynamicTexture.release(barcode);
 			barcode = null;
 		}
 		CommandMenuScreen.setScreen(parent);

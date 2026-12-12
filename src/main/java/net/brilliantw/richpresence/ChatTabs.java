@@ -211,7 +211,11 @@ public final class ChatTabs {
 				out.append(code);
 			}
 		} else {
+			//? if >=26.4 {
+			/*component.getContents().visitUnbounded(text -> {
+			*///?} else {
 			component.getContents().visit(text -> {
+			//?}
 				out.append(text);
 				return Optional.empty();
 			});

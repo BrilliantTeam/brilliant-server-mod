@@ -191,7 +191,7 @@ public final class SponsorScreen extends Screen {
 		box.setMaxLength(maxLength);
 		box.setValue(value);
 		box.setResponder(responder);
-		box.visible = false;
+		Gfx.show(box, false);
 		addRenderableWidget(box);
 		Theme.hint(box, hint);
 		return box;
@@ -228,7 +228,7 @@ public final class SponsorScreen extends Screen {
 		tab = index;
 		scroller.reset();
 		if (index != 1) {
-			formBoxes().forEach(box -> box.visible = false);
+			formBoxes().forEach(box -> Gfx.show(box, false));
 			if (formBoxes().contains(getFocused())) {
 				setFocused(null);
 			}
@@ -285,7 +285,15 @@ public final class SponsorScreen extends Screen {
 		}
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		draw(new Gfx(graphics), mouseX, mouseY);
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		draw(new Gfx(graphics), mouseX, mouseY);
@@ -330,7 +338,7 @@ public final class SponsorScreen extends Screen {
 
 		Rect c = content();
 		if (data == null) {
-			formBoxes().forEach(box -> box.visible = false);
+			formBoxes().forEach(box -> Gfx.show(box, false));
 			boolean failed = !SponsorStore.loading() && !SponsorStore.error().isEmpty();
 			gfx.centered(font, failed ? SponsorStore.error() + "（點此重試）" : "正在讀取官網的贊助資訊…", c.x(), c.y(), c.w(), c.h(), failed ? Theme.DANGER : Theme.TEXT_DIM);
 			if (failed) {
@@ -647,7 +655,7 @@ public final class SponsorScreen extends Screen {
 			box.setX(x);
 			box.setY(y + 11);
 			box.setWidth(w);
-			box.visible = y + 11 >= c.y() && y + 27 <= c.y() + c.h();
+			Gfx.show(box, y + 11 >= c.y() && y + 27 <= c.y() + c.h());
 			if (!status.text().isEmpty()) {
 				gfx.text(font, Gfx.fit(font, status.text(), w), x, y + 30, status.color());
 			}

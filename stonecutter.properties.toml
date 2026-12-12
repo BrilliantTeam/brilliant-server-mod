@@ -1,11 +1,11 @@
 mod.id = "brilliant-server-mod"
 mod.name = "Brilliant-Server-Mod"
 mod.group = "net.brilliantw"
-mod.version = "1.1"
+mod.version = "1.2"
 
-deps.fabric_loader = "0.19.3"
+deps.fabric_loader = "0.20.1"
 deps.discordipc = "0.10.2"
-loomx.loom_version = "1.17-SNAPSHOT"
+loomx.loom_version = "1.19-SNAPSHOT"
 
 ["1.21.11"]
 mod.mc_compat = ">=1.21.11"
@@ -36,3 +36,8 @@ deps.fabric_api = "0.154.0+26.2"
 mod.mc_compat = ">=1.21.11"
 deps.modmenu = "21.0.0"
 deps.fabric_api = "0.162.0+26.3"
+
+["26.4"]
+mod.mc_compat = ">=1.21.11"
+deps.modmenu = "22.0.0-rc.1"
+deps.fabric_api = "0.169.3+26.4"

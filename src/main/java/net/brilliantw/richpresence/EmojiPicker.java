@@ -307,7 +307,7 @@ public final class EmojiPicker {
 		boolean orphaned = false;
 		for (Panel panel : PANELS) {
 			if (panel.search != null && panel.drawnFrame < frame - 1) {
-				panel.search.visible = false;
+				Gfx.show(panel.search, false);
 				orphaned |= focused == panel.search;
 			}
 		}
@@ -346,7 +346,7 @@ public final class EmojiPicker {
 			search.setBordered(false);
 			search.setMaxLength(40);
 			search.setResponder(value -> scroll = 0);
-			search.visible = false;
+			Gfx.show(search, false);
 			return search;
 		}
 
@@ -357,13 +357,13 @@ public final class EmojiPicker {
 			drawnFrame = frame;
 			if (search != null) {
 				search.setValue("");
-				search.visible = true;
+				Gfx.show(search, true);
 				screen.setFocused(search);
 			}
 		}
 
 		public boolean searchFocused(Screen screen) {
-			return search != null && search.visible && screen.getFocused() == search;
+			return search != null && Gfx.visible(search) && screen.getFocused() == search;
 		}
 
 		private String query() {
@@ -591,7 +591,7 @@ public final class EmojiPicker {
 			gfx.fill(gx, sy, searchRight, sy + SEARCH, Theme.CARD);
 			Icons.SEARCH.draw(gfx, gx + 3, sy + (SEARCH - Icons.SEARCH.height()) / 2, Theme.TEXT_DIM);
 			if (search != null) {
-				search.visible = true;
+				Gfx.show(search, true);
 				search.setX(gx + 14);
 				search.setY(sy + 3);
 				search.setWidth(searchRight - gx - 16);

@@ -38,7 +38,10 @@ import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
-//? if >=26.3 {
+//? if >=26.4 {
+/*import net.minecraft.world.level.biome.NoiseBiomeResolver;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+*///?} else if >=26.3 {
 /*import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 *///?}
@@ -57,7 +60,9 @@ public final class SeedWorld {
 	private final BiomeSource source;
 	private final RandomState random;
 	private final Climate.Sampler sampler;
-	//? if >=26.3 {
+	//? if >=26.4 {
+	/*private final NoiseBiomeResolver resolver;
+	*///?} else if >=26.3 {
 	/*private final BiomeResolver resolver;
 	*///?}
 	private final NoiseBasedChunkGenerator generator;
@@ -130,7 +135,11 @@ public final class SeedWorld {
 			case "minecraft:the_end" -> TheEndBiomeSource.create(p.lookupOrThrow(Registries.BIOME));
 			default -> MultiNoiseBiomeSource.createFromPreset(p.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD));
 		};
-		//? if >=26.3 {
+		//? if >=26.4 {
+		/*random = RandomState.createForTesting(p.lookupOrThrow(Registries.NOISE), seed, settings.value());
+		sampler = random.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
+		resolver = source.createUncachedResolver(random);
+		*///?} else if >=26.3 {
 		/*random = RandomState.create(p.lookupOrThrow(Registries.NOISE), seed, settings.value());
 		sampler = random.createClimateSampler(SamplerContext.EMPTY_UNCACHED);
 		resolver = source.createUncachedResolver(random);
@@ -219,7 +228,7 @@ public final class SeedWorld {
 	}
 
 	private int height(int x, int z) {
-		return generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random) - 1;
+		return generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, heights, random);
 	}
 
 	public static String path(Holder<?> holder) {

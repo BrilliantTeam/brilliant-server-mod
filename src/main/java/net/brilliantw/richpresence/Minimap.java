@@ -19,7 +19,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -240,12 +239,12 @@ public final class Minimap {
 			return;
 		}
 		if (textureId != null) {
-			Minecraft.getInstance().getTextureManager().release(textureId);
+			DynamicTexture.release(textureId);
 		}
 		resolution = res;
 		texture = new DynamicTexture(() -> "brilliant-server-mod minimap", res, res, false);
 		textureId = Identifier.fromNamespaceAndPath("brilliant-server-mod", "map/minimap_" + res);
-		Minecraft.getInstance().getTextureManager().register(textureId, texture);
+		texture.register(textureId);
 		builtAt = 0;
 	}
 

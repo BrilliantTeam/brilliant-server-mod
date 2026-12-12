@@ -98,7 +98,9 @@ public final class AutoReconnect {
 		/*Screens.getButtons(screen).add(now);
 		Screens.getButtons(screen).add(cancel);
 		*///?}
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*ScreenEvents.afterExtract(screen).register((current, graphics) -> status(new Gfx(graphics), current));
+		*///?} else if >=26.1 {
 		ScreenEvents.afterExtract(screen).register((current, graphics, mouseX, mouseY, delta) -> status(new Gfx(graphics), current));
 		//?} else {
 		/*ScreenEvents.afterRender(screen).register((current, graphics, mouseX, mouseY, delta) -> status(new Gfx(graphics), current));

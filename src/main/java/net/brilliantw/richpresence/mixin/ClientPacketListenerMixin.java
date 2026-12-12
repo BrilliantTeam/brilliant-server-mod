@@ -3,7 +3,6 @@ package net.brilliantw.richpresence.mixin;
 import net.brilliantw.richpresence.ChatReply;
 import net.brilliantw.richpresence.CommandAliases;
 import net.brilliantw.richpresence.DiscordImageLinks;
-import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.brilliantw.richpresence.ScriptEngine;
@@ -47,10 +46,17 @@ public abstract class ClientPacketListenerMixin {
 	@Inject(method = "handleTakeItemEntity", at = @At("HEAD"))
 	private void brilliant$pickedUp(net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket packet, CallbackInfo ci) {
 		var client = net.minecraft.client.Minecraft.getInstance();
+		//? if >=26.4 {
+		/*if (client.isSameThread() && client.level != null && client.player != null && packet.playerId() == client.player.getId()
+				&& client.level.getEntity(packet.itemId()) instanceof net.minecraft.world.entity.item.ItemEntity item) {
+			ScriptEngine.onPickup(item.getItem(), packet.amount());
+		}
+		*///?} else {
 		if (client.isSameThread() && client.level != null && client.player != null && packet.getPlayerId() == client.player.getId()
 				&& client.level.getEntity(packet.getItemId()) instanceof net.minecraft.world.entity.item.ItemEntity item) {
 			ScriptEngine.onPickup(item.getItem(), packet.getAmount());
 		}
+		//?}
 	}
 
 	@Inject(method = "handleForgetLevelChunk", at = @At("HEAD"), cancellable = true)
@@ -69,10 +75,5 @@ public abstract class ClientPacketListenerMixin {
 		if (net.minecraft.client.Minecraft.getInstance().isSameThread()) {
 			net.brilliantw.richpresence.FakeChunks.saveAround(net.minecraft.client.Minecraft.getInstance());
 		}
-	}
-
-	@Inject(method = "handleCommands", at = @At("TAIL"))
-	private void brilliant$installAliases(ClientboundCommandsPacket packet, CallbackInfo ci) {
-		CommandAliases.install();
 	}
 }

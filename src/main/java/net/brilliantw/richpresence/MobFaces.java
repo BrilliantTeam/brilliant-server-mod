@@ -13,7 +13,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -145,7 +144,7 @@ public final class MobFaces {
 			}
 			dynamic.upload();
 			Identifier id = Identifier.fromNamespaceAndPath("brilliant-server-mod", "map/mob_face_" + counter++);
-			Minecraft.getInstance().getTextureManager().register(id, dynamic);
+			dynamic.register(id);
 			return new Face(id, w, h);
 		} catch (Exception e) {
 			return NONE;

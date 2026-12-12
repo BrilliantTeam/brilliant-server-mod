@@ -51,7 +51,18 @@ public final class MinimapEditScreen extends Screen {
 		return Component.literal(ModSettings.get().minimapRotate ? "旋轉：跟隨視角" : "旋轉：北方朝上");
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		float partialTick = graphics.partialTicks();
+		draw(new Gfx(graphics), partialTick);
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 	}

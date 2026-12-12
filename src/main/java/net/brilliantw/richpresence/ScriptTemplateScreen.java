@@ -48,7 +48,15 @@ public final class ScriptTemplateScreen extends Screen {
 		return index >= 0 && index < ScriptTemplates.ALL.size() ? index : -1;
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		draw(new Gfx(graphics), mouseX, mouseY);
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		draw(new Gfx(graphics), mouseX, mouseY);

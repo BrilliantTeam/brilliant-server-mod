@@ -1,6 +1,5 @@
 package net.brilliantw.richpresence;
 
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -8,6 +7,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.StringRange;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.tree.CommandNode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,9 +16,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+//? if >=26.4 {
+/*import net.minecraft.commands.suggestions.SuggestionContext;
+*///?} else {
 import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+//?}
 
 public final class CommandAliases {
 	public static final int MAX_ALIAS = 20;
@@ -87,8 +92,26 @@ public final class CommandAliases {
 		if (connection == null || INSTALLED.contains(alias)) {
 			return null;
 		}
-		return connection.getCommands().getRoot().getChild(alias) != null ? alias : null;
+		return root(connection).getChild(alias) != null ? alias : null;
 	}
+
+	//? if >=26.4 {
+	/*private static CommandNode<SuggestionContext> root(ClientPacketListener connection) {
+		return parser(connection).apply("").getContext().getRootNode();
+	}
+
+	private static Function<String, ParseResults<SuggestionContext>> parser(ClientPacketListener connection) {
+		return input -> connection.commandSuggestions().parse(input, connection.getSuggestionsProvider()).parseResults();
+	}
+	*///?} else {
+	private static CommandNode<ClientSuggestionProvider> root(ClientPacketListener connection) {
+		return connection.getCommands().getRoot();
+	}
+
+	private static Function<String, ParseResults<ClientSuggestionProvider>> parser(ClientPacketListener connection) {
+		return input -> connection.getCommands().parse(input, connection.getSuggestionsProvider());
+	}
+	//?}
 
 	public static void install() {
 		Minecraft client = Minecraft.getInstance();
@@ -96,25 +119,28 @@ public final class CommandAliases {
 		if (connection == null || !ModSettings.get().aliases) {
 			return;
 		}
-		CommandDispatcher<ClientSuggestionProvider> dispatcher = connection.getCommands();
-		if (dispatcher.getRoot().getChild("brilliant-alias-marker") == null) {
+		install(root(connection), parser(connection));
+	}
+
+	private static <S> void install(CommandNode<S> root, Function<String, ParseResults<S>> parser) {
+		if (root.getChild("brilliant-alias-marker") == null) {
 			INSTALLED.clear();
 		}
-		dispatcher.getRoot().addChild(LiteralArgumentBuilder.<ClientSuggestionProvider>literal("brilliant-alias-marker").requires(source -> false).build());
+		root.addChild(LiteralArgumentBuilder.<S>literal("brilliant-alias-marker").requires(source -> false).build());
 		for (Map.Entry<String, String> alias : all().entrySet()) {
 			String name = alias.getKey();
-			if (dispatcher.getRoot().getChild(name) != null) {
+			if (root.getChild(name) != null) {
 				continue;
 			}
-			LiteralArgumentBuilder<ClientSuggestionProvider> node = LiteralArgumentBuilder.<ClientSuggestionProvider>literal(name).requires(source -> all().containsKey(name));
-			ParseResults<ClientSuggestionProvider> parse = dispatcher.parse(alias.getValue(), connection.getSuggestionsProvider());
+			LiteralArgumentBuilder<S> node = LiteralArgumentBuilder.<S>literal(name).requires(source -> all().containsKey(name));
+			ParseResults<S> parse = parser.apply(alias.getValue());
 			var nodes = parse.getContext().getNodes();
 			if (!nodes.isEmpty() && !parse.getReader().canRead() && parse.getExceptions().isEmpty()) {
 				node.redirect(nodes.getLast().getNode());
 			} else {
-				node.then(RequiredArgumentBuilder.<ClientSuggestionProvider, String>argument("參數", StringArgumentType.greedyString()));
+				node.then(RequiredArgumentBuilder.<S, String>argument("參數", StringArgumentType.greedyString()));
 			}
-			dispatcher.getRoot().addChild(node.build());
+			root.addChild(node.build());
 			INSTALLED.add(name);
 		}
 	}

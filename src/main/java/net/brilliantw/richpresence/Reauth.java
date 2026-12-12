@@ -413,7 +413,9 @@ public final class Reauth {
 			saveToLauncher(session);
 		}
 		User user = new User(session.name(), session.uuid(), session.accessToken(), Optional.empty(), Optional.empty());
-		//? if >=26.3 {
+		//? if >=26.4 {
+		/*UserApiService api = com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(client.getProxy(), true, net.minecraft.SharedConstants.getCurrentVersion().id()).createUserApiService(session.accessToken());
+		*///?} else if >=26.3 {
 		/*UserApiService api = com.mojang.authlib.services.MinecraftServicesDiscoveryService.create(client.getProxy(), true).createUserApiService(session.accessToken());
 		*///?} else {
 		UserApiService api = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(client.getProxy()).createUserApiService(session.accessToken());

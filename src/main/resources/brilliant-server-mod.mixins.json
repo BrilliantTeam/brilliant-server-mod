@@ -8,6 +8,7 @@
 		"ScreenMixin",
 		"ChatComponentMixin",
 		"ClientPacketListenerMixin",
+		"CommandsPacketMixin",
 		"ClientChunkCacheMixin",
 		"OptionsMixin",
 		"ChatScreenMixin",

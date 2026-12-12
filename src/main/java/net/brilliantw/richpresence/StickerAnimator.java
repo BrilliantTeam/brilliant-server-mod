@@ -198,7 +198,9 @@ public final class StickerAnimator {
 	}
 
 	private static void upload(Slot slot, NativeImage image) {
-		//? if >=26.2 {
+		//? if >=26.4 {
+		/*image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), slot.texture, 0, 0, slot.x, slot.y);
+		*///?} else if >=26.2 {
 		RenderSystem.getDevice().createCommandEncoder().writeToTexture(slot.texture, image, 0, 0, slot.x, slot.y);
 		//?} else {
 		/*RenderSystem.getDevice().createCommandEncoder().writeToTexture(slot.texture, image, 0, 0, slot.x, slot.y, slot.width, slot.height, 0, 0);

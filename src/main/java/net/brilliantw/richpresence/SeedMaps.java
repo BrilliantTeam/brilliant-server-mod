@@ -21,7 +21,6 @@ import java.util.function.Consumer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -321,7 +320,7 @@ public final class SeedMaps {
 			}
 			tile.dynamic = new DynamicTexture(() -> "brilliant-server-mod seed tile", TILE, TILE, false);
 			tile.texture = Identifier.fromNamespaceAndPath("brilliant-server-mod", "map/seed_" + counter++);
-			Minecraft.getInstance().getTextureManager().register(tile.texture, tile.dynamic);
+			tile.dynamic.register(tile.texture);
 		}
 		if (tile.painted != highlight) {
 			if (!allowPaint && tile.painted != Integer.MIN_VALUE) {
@@ -364,7 +363,7 @@ public final class SeedMaps {
 			Tile tile = entries.get(i).getValue();
 			TILES.remove(entries.get(i).getKey());
 			if (tile.texture != null) {
-				Minecraft.getInstance().getTextureManager().release(tile.texture);
+				DynamicTexture.release(tile.texture);
 			}
 		}
 		if (CELLS.size() > 4000) {

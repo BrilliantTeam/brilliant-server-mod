@@ -60,7 +60,12 @@ public abstract class ChatScreenMixin extends Screen {
 		ChatTabs.open();
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Inject(method = "extractRenderState", at = @At("HEAD"))
+	private void brilliant$renderPrivateWindow(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+	*///?} else if >=26.1 {
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
 	private void brilliant$renderPrivateWindow(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 	//?} else {
@@ -84,7 +89,12 @@ public abstract class ChatScreenMixin extends Screen {
 		}
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Inject(method = "extractRenderState", at = @At("TAIL"))
+	private void brilliant$renderEmojiPicker(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+	*///?} else if >=26.1 {
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void brilliant$renderEmojiPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 	//?} else {

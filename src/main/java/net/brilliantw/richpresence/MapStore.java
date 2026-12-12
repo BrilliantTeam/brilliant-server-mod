@@ -22,7 +22,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -226,14 +225,14 @@ public final class MapStore {
 			dynamic.upload();
 			overview.pixels = null;
 			overview.texture = Identifier.fromNamespaceAndPath("brilliant-server-mod", "map/overview_" + counter++);
-			Minecraft.getInstance().getTextureManager().register(overview.texture, dynamic);
+			dynamic.register(overview.texture);
 		}
 		return overview.texture;
 	}
 
 	private static void release(Identifier texture) {
 		if (texture != null) {
-			Minecraft.getInstance().getTextureManager().release(texture);
+			DynamicTexture.release(texture);
 		}
 	}
 
@@ -649,7 +648,7 @@ public final class MapStore {
 		if (region.dynamic == null) {
 			region.dynamic = new DynamicTexture(() -> "brilliant-server-mod map region", SIZE, SIZE, false);
 			region.texture = Identifier.fromNamespaceAndPath("brilliant-server-mod", "map/region_" + counter++);
-			Minecraft.getInstance().getTextureManager().register(region.texture, region.dynamic);
+			region.dynamic.register(region.texture);
 			region.textureStale = true;
 		}
 		if (region.textureStale) {
@@ -665,7 +664,7 @@ public final class MapStore {
 
 	private static void releaseTexture(Region region) {
 		if (region.texture != null) {
-			Minecraft.getInstance().getTextureManager().release(region.texture);
+			DynamicTexture.release(region.texture);
 			region.texture = null;
 			region.dynamic = null;
 		}

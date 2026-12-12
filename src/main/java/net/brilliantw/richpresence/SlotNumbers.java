@@ -12,7 +12,9 @@ public final class SlotNumbers {
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof AbstractContainerScreen<?> container) {
-				//? if >=26.1 {
+				//? if >=26.4 {
+				/*ScreenEvents.afterExtract(screen).register((current, graphics) -> draw(new Gfx(graphics), container));
+				*///?} else if >=26.1 {
 				ScreenEvents.afterExtract(screen).register((current, graphics, mouseX, mouseY, delta) -> draw(new Gfx(graphics), container));
 				//?} else {
 				/*ScreenEvents.afterRender(screen).register((current, graphics, mouseX, mouseY, delta) -> draw(new Gfx(graphics), container));

@@ -13,7 +13,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.GuiPipeline;
+*///?} else {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -21,6 +25,12 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
 public final class Gfx {
+	//? if >=26.4 {
+	/*private static final class RenderPipelines {
+		static final GuiPipeline GUI_TEXTURED = GuiPipeline.TEXTURED;
+	}
+
+	*///?}
 	//? if >=26.1 {
 	private final GuiGraphicsExtractor graphics;
 
@@ -136,8 +146,26 @@ public final class Gfx {
 		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, 0xFFFFFFFF);
 	}
 
+	public static boolean visible(AbstractWidget widget) {
+		//? if >=26.4 {
+		/*return widget.isVisible();
+		*///?} else {
+		return widget.visible;
+		//?}
+	}
+
+	public static void show(AbstractWidget widget, boolean visible) {
+		//? if >=26.4 {
+		/*widget.setVisible(visible);
+		*///?} else {
+		widget.visible = visible;
+		//?}
+	}
+
 	public void widget(AbstractWidget widget, int mouseX, int mouseY) {
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*widget.extractRenderState(graphics);
+		*///?} else if >=26.1 {
 		widget.extractRenderState(graphics, mouseX, mouseY, 0f);
 		//?} else {
 		/*widget.render(graphics, mouseX, mouseY, 0f);
@@ -177,7 +205,9 @@ public final class Gfx {
 		List<ClientTooltipComponent> parts = new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), stack).stream()
 				.map(line -> ClientTooltipComponent.create(line.getVisualOrderText())).toList());
 		stack.getTooltipImage().ifPresent(image -> parts.add(Math.min(1, parts.size()), ClientTooltipComponent.create(image)));
-		//? if >=26.3 {
+		//? if >=26.4 {
+		/*graphics.tooltip(font, parts, x, y, DefaultTooltipPositioner.INSTANCE, stack.get(DataComponents.TOOLTIP_STYLE), 0);
+		*///?} else if >=26.3 {
 		/*graphics.tooltip(font, parts, x, y, DefaultTooltipPositioner.INSTANCE, stack.get(DataComponents.TOOLTIP_STYLE), false);
 		*///?} else if >=26.1 {
 		graphics.tooltip(font, parts, x, y, DefaultTooltipPositioner.INSTANCE, stack.get(DataComponents.TOOLTIP_STYLE));

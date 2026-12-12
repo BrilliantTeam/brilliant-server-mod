@@ -74,11 +74,19 @@ public final class AnyServerConsentScreen extends Screen {
 		phraseBox.setValue(phrase);
 		phraseBox.setResponder(value -> phrase = value);
 		Theme.hint(phraseBox, "請手動輸入上方文字");
-		phraseBox.visible = step == 2;
+		Gfx.show(phraseBox, step == 2);
 		addRenderableWidget(phraseBox);
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		draw(new Gfx(graphics), mouseX, mouseY);
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		draw(new Gfx(graphics), mouseX, mouseY);
@@ -123,7 +131,7 @@ public final class AnyServerConsentScreen extends Screen {
 			button(gfx, cancel, "取消", true, false, mouseX, mouseY, this::onClose);
 			button(gfx, new Rect(p.x() + p.w() - 110, buttonY, 100, 18), next, ready, true, mouseX, mouseY, () -> {
 				step = 2;
-				phraseBox.visible = true;
+				Gfx.show(phraseBox, true);
 				setFocused(phraseBox);
 			});
 		} else {
@@ -138,7 +146,7 @@ public final class AnyServerConsentScreen extends Screen {
 			phraseBox.setY(p.y() + HEADER + 96);
 			button(gfx, cancel, "返回", true, false, mouseX, mouseY, () -> {
 				step = 1;
-				phraseBox.visible = false;
+				Gfx.show(phraseBox, false);
 				setFocused(null);
 			});
 			button(gfx, new Rect(p.x() + p.w() - 130, buttonY, 120, 18), "開啟危險設定", phraseMatches(phrase), true, mouseX, mouseY, () -> {

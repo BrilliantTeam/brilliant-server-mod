@@ -18,7 +18,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.Holder;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -102,7 +101,7 @@ public final class WorldMapScreen extends Screen {
 			query = value;
 			panelScroll = 0;
 		});
-		search.visible = false;
+		Gfx.show(search, false);
 		addRenderableWidget(search);
 	}
 
@@ -157,7 +156,20 @@ public final class WorldMapScreen extends Screen {
 		return current != null && view != null && current.shard().equals(view.shard()) && current.dimension().equals(view.dimension());
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		float partialTick = graphics.partialTicks();
+		draw(new Gfx(graphics), mouseX, mouseY, partialTick);
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 	}
@@ -187,7 +199,7 @@ public final class WorldMapScreen extends Screen {
 		hoveredStructure = null;
 		hoveredPlayers.clear();
 		if (search != null) {
-			search.visible = false;
+			Gfx.show(search, false);
 		}
 		gfx.fill(0, 0, width, height, 0xFF0E1114);
 		if (view == null) {
@@ -822,7 +834,7 @@ public final class WorldMapScreen extends Screen {
 	}
 
 	private void queryPanel(Gfx gfx, int mouseX, int mouseY, int x, int top, int bottom, Tab current) {
-		search.visible = true;
+		Gfx.show(search, true);
 		search.setX(x + 6);
 		search.setY(top + 24);
 		search.setWidth(PANEL - 12);
@@ -1181,7 +1193,7 @@ public final class WorldMapScreen extends Screen {
 			}
 			texture.upload();
 			arrow = Identifier.fromNamespaceAndPath("brilliant-server-mod", "map/arrow");
-			Minecraft.getInstance().getTextureManager().register(arrow, texture);
+			texture.register(arrow);
 		}
 		return arrow;
 	}
@@ -1447,7 +1459,7 @@ public final class WorldMapScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
-		if (search != null && search.visible && search.isFocused() && event.key() != InputConstants.KEY_ESCAPE) {
+		if (search != null && Gfx.visible(search) && search.isFocused() && event.key() != InputConstants.KEY_ESCAPE) {
 			return super.keyPressed(event);
 		}
 		if (event.key() == InputConstants.KEY_SPACE) {

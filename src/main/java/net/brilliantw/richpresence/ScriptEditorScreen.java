@@ -150,7 +150,7 @@ public final class ScriptEditorScreen extends Screen {
 		editor.setTextColor(SLOT_TEXT);
 		editor.setTextShadow(false);
 		editor.setMaxLength(Scripts.MAX_TEXT);
-		editor.visible = false;
+		Gfx.show(editor, false);
 		editor.setResponder(value -> {
 			if (slotSuggestions != null) {
 				slotSuggestions.update();
@@ -855,7 +855,19 @@ public final class ScriptEditorScreen extends Screen {
 		return 0;
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		draw(new Gfx(graphics), mouseX, mouseY);
+		super.extractRenderState(graphics);
+		drawOverlay(new Gfx(graphics), mouseX, mouseY);
+		if (slotSuggestions != null) {
+			slotSuggestions.render(graphics, mouseX, mouseY);
+		}
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		draw(new Gfx(graphics), mouseX, mouseY);
@@ -1472,7 +1484,7 @@ public final class ScriptEditorScreen extends Screen {
 			editing.block().args.get(editing.index()).text = value;
 		}
 		editing = null;
-		editor.visible = false;
+		Gfx.show(editor, false);
 		slotSuggestions = null;
 		setFocused(null);
 	}
@@ -1484,7 +1496,7 @@ public final class ScriptEditorScreen extends Screen {
 		editor.setX(sx(slot.x() + 3));
 		editor.setY(sy(slot.y() + 2));
 		editor.setWidth(Math.max(60, (int) (slot.w() * zoom) - 6));
-		editor.visible = true;
+		Gfx.show(editor, true);
 		setFocused(editor);
 		slotSuggestions = null;
 		if (slot.slot().kind() == ScriptBlocks.SlotKind.TEXT && ScriptBlocks.MATCHING.contains(slot.block().op)) {
@@ -2291,7 +2303,7 @@ public final class ScriptEditorScreen extends Screen {
 			if (event.isEscape()) {
 				editing = null;
 				slotSuggestions = null;
-				editor.visible = false;
+				Gfx.show(editor, false);
 				setFocused(null);
 				return true;
 			}

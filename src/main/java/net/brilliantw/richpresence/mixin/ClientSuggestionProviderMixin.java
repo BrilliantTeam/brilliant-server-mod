@@ -5,7 +5,11 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import java.util.concurrent.CompletableFuture;
 import net.brilliantw.richpresence.CommandAliases;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+//? if >=26.4 {
+/*import net.minecraft.client.multiplayer.ClientSuggestionContext;
+*///?} else {
 import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+//?}
 import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +19,11 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+//? if >=26.4 {
+/*@Mixin(ClientSuggestionContext.class)
+*///?} else {
 @Mixin(ClientSuggestionProvider.class)
+//?}
 public abstract class ClientSuggestionProviderMixin {
 	@Shadow
 	@Final
@@ -48,7 +56,11 @@ public abstract class ClientSuggestionProviderMixin {
 		Suggestions shifted = CommandAliases.shift(id, suggestions);
 		if (shifted != null) {
 			ci.cancel();
+			//? if >=26.4 {
+			/*((ClientSuggestionContext) (Object) this).completeCustomSuggestions(id, shifted);
+			*///?} else {
 			((ClientSuggestionProvider) (Object) this).completeCustomSuggestions(id, shifted);
+			//?}
 		}
 	}
 }

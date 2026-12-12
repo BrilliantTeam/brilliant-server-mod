@@ -30,7 +30,17 @@ public final class ScoreboardEditScreen extends Screen {
 		addRenderableWidget(Button.builder(Component.literal("完成"), b -> onClose()).bounds(width / 2 + 4, y, 100, 20).build());
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*@Override
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		draw(new Gfx(graphics));
+		super.extractRenderState(graphics);
+	}
+	*///?} else if >=26.1 {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 	}

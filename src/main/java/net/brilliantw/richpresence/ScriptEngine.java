@@ -24,7 +24,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
@@ -1396,7 +1396,11 @@ public final class ScriptEngine {
 			return;
 		}
 		KeyboardHandlerInvoker keyboard = (KeyboardHandlerInvoker) client.keyboardHandler;
+		//? if >=26.4 {
+		/*net.minecraft.client.input.KeyEvent event = new net.minecraft.client.input.KeyEvent(keyCode(name), 0, KeyCombos.eventMods(combo), false);
+		*///?} else {
 		net.minecraft.client.input.KeyEvent event = new net.minecraft.client.input.KeyEvent(keyCode(name), 0, KeyCombos.eventMods(combo));
+		//?}
 		long window = client.getWindow().handle();
 		keyboard.brilliant$keyPress(window, InputConstants.PRESS, event);
 		keyboard.brilliant$keyPress(window, InputConstants.RELEASE, event);
@@ -1451,7 +1455,17 @@ public final class ScriptEngine {
 		var container = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) screen;
 		int slotId = container.getMenu().slots.indexOf(slot);
 		var accessor = (net.brilliantw.richpresence.mixin.AbstractContainerScreenAccessor) screen;
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*net.minecraft.client.gui.components.inventory.SlotWidget widget = null;
+		for (var group : accessor.brilliant$slotGroups()) {
+			for (var candidate : group.children()) {
+				if (candidate.slot() == slot) {
+					widget = candidate;
+				}
+			}
+		}
+		accessor.brilliant$slotClicked(widget, slotId, button, net.minecraft.world.inventory.ContainerInput.valueOf(kind));
+		*///?} else if >=26.1 {
 		accessor.brilliant$slotClicked(slot, slotId, button, net.minecraft.world.inventory.ContainerInput.valueOf(kind));
 		//?} else {
 		/*accessor.brilliant$slotClicked(slot, slotId, button, net.minecraft.world.inventory.ClickType.valueOf(kind));
@@ -1532,7 +1546,7 @@ public final class ScriptEngine {
 			double cx = widget.getX() + widget.getWidth() / 2.0;
 			double cy = widget.getY() + widget.getHeight() / 2.0;
 			boolean onScreen = cx >= 0 && cx < screen.width && cy >= 0 && cy < screen.height;
-			if (widget.visible && widget.active && onScreen && !wanted.isEmpty() && widget.getMessage().getString().toLowerCase(Locale.ROOT).contains(wanted)) {
+			if (Gfx.visible(widget) && widget.active && onScreen && !wanted.isEmpty() && widget.getMessage().getString().toLowerCase(Locale.ROOT).contains(wanted)) {
 				clickAt(screen, cx, cy);
 				return;
 			}
@@ -1765,7 +1779,7 @@ public final class ScriptEngine {
 					default -> SoundEvents.NOTE_BLOCK_HARP;
 				};
 				double pitch = Math.pow(2, (Math.clamp(number(eval(run, block.args.get(1))), 0, 24) - 12) / 12.0);
-				client.getSoundManager().play(SimpleSoundInstance.forUI(instrument, (float) pitch));
+				Theme.sound(instrument, (float) pitch);
 			}
 			case "notify" -> {
 				String heading = cap(eval(run, block.args.get(0)));
@@ -1908,10 +1922,10 @@ public final class ScriptEngine {
 			}
 			case "sound" -> {
 				switch (block.text(0)) {
-					case "鈴" -> client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL, 1f));
-					case "經驗" -> client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1f));
-					case "升級" -> client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1f));
-					default -> client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING, 1f));
+					case "鈴" -> Theme.sound(SoundEvents.NOTE_BLOCK_BELL, 1f);
+					case "經驗" -> Theme.sound(Holder.direct(SoundEvents.EXPERIENCE_ORB_PICKUP), 1f);
+					case "升級" -> Theme.sound(Holder.direct(SoundEvents.PLAYER_LEVELUP), 1f);
+					default -> Theme.sound(SoundEvents.NOTE_BLOCK_PLING, 1f);
 				}
 			}
 			case "var_set" -> setVariable(run, block, eval(run, block.args.get(1)));
@@ -2355,8 +2369,14 @@ public final class ScriptEngine {
 			case "s_gui_open" -> bool(gameScreen() != null);
 			case "s_gui_title" -> gameScreen() == null ? "" : gameScreen().getTitle().getString();
 			case "s_hover_slot" -> {
+				//? if >=26.4 {
+				/*var widget = gameScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container
+						? ((net.brilliantw.richpresence.mixin.AbstractContainerScreenAccessor) container).brilliant$hoveredSlotWidget() : null;
+				var hovered = widget == null ? null : widget.slot();
+				*///?} else {
 				var hovered = gameScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container
 						? ((net.brilliantw.richpresence.mixin.AbstractContainerScreenAccessor) container).brilliant$hoveredSlot() : null;
+				//?}
 				yield hovered == null ? "0" : Integer.toString(((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) gameScreen()).getMenu().slots.indexOf(hovered) + 1);
 			}
 			case "s_slot_item" -> {

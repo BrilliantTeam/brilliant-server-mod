@@ -60,7 +60,16 @@ public final class CommandSuggestionBox {
 		return below - VANILLA_TOP;
 	}
 
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		int dy = offset();
+		GuiGraphicsExtractor shifted = new GuiGraphicsExtractor(Minecraft.getInstance(), graphics.guiRenderState, mouseX, mouseY - dy);
+		shifted.pose().translate(0, dy);
+		suggestions.extractRenderState(shifted);
+		shifted.extractDeferredElements();
+		clampHint();
+	}
+	*///?} else if >=26.1 {
 	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		int dy = offset();
 		Gfx gfx = new Gfx(graphics);

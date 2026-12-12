@@ -40,12 +40,12 @@ jobs:
       - name: 編譯 26.x 版本
         run: |
           ./gradlew --stop
-          ./gradlew :26.1:build :26.1.1:build :26.1.2:build :26.2:build :26.3:build --continue
+          ./gradlew :26.1:build :26.1.1:build :26.1.2:build :26.2:build :26.3:build :26.4:build --continue
 
       - name: 收集 jar 檔
         run: |
           mkdir -p release
-          for v in 1.21.11 26.1 26.1.1 26.1.2 26.2 26.3; do
+          for v in 1.21.11 26.1 26.1.1 26.1.2 26.2 26.3 26.4; do
             cp "versions/$v/build/libs/"*"+$v.jar" release/
           done
           ls -la release/
@@ -90,7 +90,7 @@ jobs:
           tag_name: ${{ github.run_number }}
           name: Version ${{ github.run_number }} | ${{ github.event.head_commit.message }}
           body: |
-            支援 Minecraft ` 1.21.11 ` ~ ` 26.3 `，玩家請到 https://www.brilliantw.net/mod/ 下載。
+            支援 Minecraft ` 1.21.11 ` ~ ` 26.4 `，玩家請到 https://www.brilliantw.net/mod/ 下載。
 
             另需要對應版本的 [Fabric Loader](https://fabricmc.net/use/installer/) 與 [Fabric API](https://modrinth.com/mod/fabric-api)。
 

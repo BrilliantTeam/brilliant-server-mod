@@ -33,7 +33,11 @@ public final class ChatReply {
 	public static void scan(Component message) {
 		StringBuilder text = new StringBuilder();
 		String[] id = new String[1];
+		//? if >=26.4 {
+		/*message.visitUnbounded((Style style, String part) -> {
+		*///?} else {
 		message.visit((Style style, String part) -> {
+		//?}
 			if (style.getClickEvent() instanceof ClickEvent.RunCommand run) {
 				Matcher matcher = COMMAND.matcher(run.command());
 				if (matcher.matches()) {

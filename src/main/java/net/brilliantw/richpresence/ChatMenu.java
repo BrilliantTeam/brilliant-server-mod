@@ -59,7 +59,7 @@ public final class ChatMenu {
 			selected = 0;
 			scroll = 0;
 		});
-		search.visible = open;
+		Gfx.show(search, open);
 		return search;
 	}
 
@@ -96,7 +96,7 @@ public final class ChatMenu {
 		scroll = 0;
 		if (search != null) {
 			search.setValue("");
-			search.visible = true;
+			Gfx.show(search, true);
 			screen.setFocused(search);
 		}
 	}
@@ -104,7 +104,7 @@ public final class ChatMenu {
 	public static void close() {
 		open = false;
 		if (search != null) {
-			search.visible = false;
+			Gfx.show(search, false);
 			search.setFocused(false);
 		}
 	}

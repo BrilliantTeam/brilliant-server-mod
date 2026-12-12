@@ -12,6 +12,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.core.Holder;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -279,7 +281,12 @@ public final class Theme {
 			return this;
 		}
 
-		//? if >=26.1 {
+		//? if >=26.4 {
+		/*@Override
+		protected void extractContents(GuiGraphicsExtractor graphics) {
+			draw(new Gfx(graphics));
+		}
+		*///?} else if >=26.1 {
 		@Override
 		protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 			draw(new Gfx(graphics));
@@ -293,7 +300,7 @@ public final class Theme {
 
 		private void draw(Gfx gfx) {
 			int x = getX(), y = getY(), w = getWidth(), h = getHeight();
-			boolean hot = active && isHoveredOrFocused();
+			boolean hot = active && (isHovered() || isFocused());
 			int fill = !active ? CARD : primary ? (hot ? mix(ACCENT_DIM, ACCENT, 0.25) : ACCENT_DIM) : hot ? CHIP_HOVER : CHIP;
 			gfx.round(x, y, x + w, y + h, fill);
 			if (active && isFocused()) {
@@ -311,7 +318,15 @@ public final class Theme {
 	}
 
 	public static void click() {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+		sound(SoundEvents.UI_BUTTON_CLICK, 1.0F);
+	}
+
+	public static void sound(Holder<SoundEvent> sound, float pitch) {
+		//? if >=26.4 {
+		/*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, 0.25F));
+		*///?} else {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch));
+		//?}
 	}
 
 	public static void watermark(Gfx gfx, int panelX, int panelY, int panelW, int panelH) {
