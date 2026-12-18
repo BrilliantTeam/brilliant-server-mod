@@ -41,3 +41,8 @@ deps.fabric_api = "0.162.0+26.3"
 mod.mc_compat = ">=1.21.11"
 deps.modmenu = "22.0.0-rc.1"
 deps.fabric_api = "0.169.3+26.4"
+
+["26.4.1"]
+mod.mc_compat = ">=1.21.11"
+deps.modmenu = "22.0.0-rc.1"
+deps.fabric_api = "0.169.5+26.4.1"
