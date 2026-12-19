@@ -38,7 +38,8 @@
 		"BitmapGlyphMixin",
 		"ItemContainerContentsMixin",
 		"ItemTooltipImageMixin",
-		"ShulkerPinMixin"
+		"ShulkerPinMixin",
+		"DisplayPitchMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
