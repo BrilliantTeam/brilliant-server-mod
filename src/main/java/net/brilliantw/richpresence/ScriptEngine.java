@@ -753,16 +753,28 @@ public final class ScriptEngine {
 		fire("ev_server", hat -> true, Map.of());
 	}
 
+	private static final Pattern NAME_CHAR = Pattern.compile("[\\p{L}\\p{N}_&&[^\\p{InYI_SYLLABLES}\\p{InYI_RADICALS}]]");
+
 	static String senderOf(String plain) {
+		String name = nameOf(plain);
+		return name.isEmpty() ? name : PrivateMessages.resolveName(name);
+	}
+
+	static String nameOf(String plain) {
 		String header = plain.split("\n", 2)[0].strip();
 		int colon = header.lastIndexOf('：');
 		if (colon <= 0) {
 			return "";
 		}
-		String head = header.substring(0, colon);
-		String name = head.substring(Math.max(head.lastIndexOf('｜'), head.lastIndexOf('|')) + 1).strip();
-		int tag = name.indexOf('（');
-		return (tag > 0 ? name.substring(0, tag) : name).strip();
+		String[] parts = header.substring(0, colon).split("[｜|]");
+		for (int i = parts.length - 1; i >= 0; i--) {
+			if (NAME_CHAR.matcher(parts[i]).find()) {
+				String name = parts[i].strip();
+				int tag = name.indexOf('（');
+				return (tag > 0 ? name.substring(0, tag) : name).strip();
+			}
+		}
+		return "";
 	}
 
 	static String bodyOf(String plain) {
