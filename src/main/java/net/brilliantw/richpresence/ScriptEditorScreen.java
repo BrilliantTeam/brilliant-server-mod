@@ -27,6 +27,7 @@ public final class ScriptEditorScreen extends Screen {
 	private static final int CATS = 44;
 	private static final int MIN_FLYOUT = 150;
 	private static final int SNAP = 18;
+	private static final String TOO_DEEP = "積木最多只能包 " + Scripts.MAX_DEPTH + " 層，已改放在旁邊";
 	private static final int WORKSPACE_BG = 0xFF161B20;
 	private static final int RUNNING = 0xFFFFE066;
 	private static final int SELECTED = 0xFF4C97FF;
@@ -1637,13 +1638,18 @@ public final class ScriptEditorScreen extends Screen {
 		layoutWorkspace();
 		Target target = findTarget(chunk, dropX, dropY);
 		if (target != null) {
-			target.list().addAll(Math.min(target.index(), target.list().size()), chunk);
-			if (target.stack() != null) {
-				target.stack().y -= target.shiftY();
+			int at = Math.min(target.index(), target.list().size());
+			target.list().addAll(at, chunk);
+			if (!Scripts.tooDeep(Scripts.current())) {
+				if (target.stack() != null) {
+					target.stack().y -= target.shiftY();
+				}
+				return;
 			}
-		} else {
-			Scripts.current().stacks.add(new Scripts.Stack(toWorkspaceX(dropX), toWorkspaceY(dropY), chunk));
+			target.list().subList(at, at + chunk.size()).clear();
+			setStatus(TOO_DEEP);
 		}
+		Scripts.current().stacks.add(new Scripts.Stack(toWorkspaceX(dropX), toWorkspaceY(dropY), chunk));
 	}
 
 	private void dropReporter(double screenX, double screenY) {
@@ -1673,11 +1679,16 @@ public final class ScriptEditorScreen extends Screen {
 					|| (kind == ScriptBlocks.SlotKind.BOOLEAN && booleanBlock);
 			if (accepts && target.index() < target.block().args.size()) {
 				Scripts.Arg arg = target.block().args.get(target.index());
-				if (arg.block != null) {
-					Scripts.current().stacks.add(new Scripts.Stack(toWorkspaceX(mx) + 20, toWorkspaceY(my) + 20, new ArrayList<>(List.of(arg.block))));
-				}
+				Scripts.Block previous = arg.block;
 				arg.block = reporter;
-				return;
+				if (!Scripts.tooDeep(Scripts.current())) {
+					if (previous != null) {
+						Scripts.current().stacks.add(new Scripts.Stack(toWorkspaceX(mx) + 20, toWorkspaceY(my) + 20, new ArrayList<>(List.of(previous))));
+					}
+					return;
+				}
+				arg.block = previous;
+				setStatus(TOO_DEEP);
 			}
 		}
 		Scripts.current().stacks.add(new Scripts.Stack(toWorkspaceX(mx - dragOffsetX), toWorkspaceY(my - dragOffsetY), new ArrayList<>(List.of(reporter))));

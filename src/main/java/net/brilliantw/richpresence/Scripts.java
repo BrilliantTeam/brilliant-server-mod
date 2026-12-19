@@ -111,7 +111,7 @@ public final class Scripts {
 
 	public static final String EXPORT_PREFIX = "BSM-SCRIPT:";
 	public static final int MAX_BLOCKS = 5000;
-	public static final int MAX_DEPTH = 12;
+	public static final int MAX_DEPTH = 128;
 	public static final int MAX_TEXT = 256;
 	public static final int MAX_VARIABLES = 30;
 	public static final int MAX_GROUPS = 20;
@@ -541,6 +541,24 @@ public final class Scripts {
 			}
 		}
 		return total;
+	}
+
+	public static int depth(List<Block> blocks) {
+		int deepest = -1;
+		for (Block block : blocks) {
+			deepest = Math.max(deepest, Math.max(depth(block.body), depth(block.elseBody)) + 1);
+			for (Arg arg : block.args) {
+				if (arg.block != null) {
+					deepest = Math.max(deepest, depth(List.of(arg.block)) + 1);
+				}
+			}
+			deepest = Math.max(deepest, 0);
+		}
+		return deepest;
+	}
+
+	public static boolean tooDeep(Group group) {
+		return group.stacks.stream().anyMatch(stack -> depth(stack.blocks) > MAX_DEPTH);
 	}
 
 	public static int count() {
