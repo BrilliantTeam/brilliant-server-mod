@@ -197,3 +197,4 @@ a0_0881rice	a0_0881rice
 a0_0991rice	a0_0991rice
 a0_0992rice	a0_0992rice
 a0_8fish	a0_8fish
+a0_990mushroom	a0_990mushroom
