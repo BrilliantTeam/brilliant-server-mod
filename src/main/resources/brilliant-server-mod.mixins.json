@@ -38,7 +38,10 @@
 		"BitmapGlyphMixin",
 		"ItemContainerContentsMixin",
 		"ItemTooltipImageMixin",
-		"ShulkerPinMixin"
+		"ShulkerPinMixin",
+		"IMEPreeditOverlayMixin",
+		"TextInputManagerMixin",
+		"WindowMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

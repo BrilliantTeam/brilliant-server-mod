@@ -37,6 +37,7 @@ public final class RichPresenceModClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		ImeCandidates.register();
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			String joined = brilliantHost(client);
 			if (joined == null) {
