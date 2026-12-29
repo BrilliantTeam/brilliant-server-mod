@@ -18,6 +18,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.Biome;
@@ -53,7 +54,6 @@ public final class SeedWorld {
 
 	private static HolderLookup.Provider lookup;
 	private static Method bindTags;
-	private static Method generateRings;
 
 	private final long seed;
 	private final String dimension;
@@ -104,20 +104,44 @@ public final class SeedWorld {
 		}
 	}
 
-	@SuppressWarnings("unchecked")
-	private List<ChunkPos> rings(Holder<StructureSet> holder, ConcentricRingsStructurePlacement placement) {
-		return rings.computeIfAbsent(placement, key -> {
-			try {
-				synchronized (SeedWorld.class) {
-					if (generateRings == null) {
-						generateRings = declared(ChunkGeneratorStructureState.class, CompletableFuture.class, Holder.class, ConcentricRingsStructurePlacement.class);
-					}
-				}
-				return ((CompletableFuture<List<ChunkPos>>) generateRings.invoke(state, holder, placement)).join();
-			} catch (ReflectiveOperationException e) {
-				throw new IllegalStateException(e);
+	List<ChunkPos> rings(ConcentricRingsStructurePlacement placement) {
+		return rings.computeIfAbsent(placement, this::generateRings);
+	}
+
+	private List<ChunkPos> generateRings(ConcentricRingsStructurePlacement placement) {
+		int distance = placement.distance();
+		int count = placement.count();
+		int spread = placement.spread();
+		List<CompletableFuture<ChunkPos>> tasks = new ArrayList<>(count);
+		RandomSource r = RandomSource.create(seed);
+		double angle = r.nextDouble() * Math.PI * 2.0;
+		int placed = 0;
+		int circle = 0;
+		for (int i = 0; i < count; i++) {
+			double dist = 4 * distance + distance * circle * 6 + (r.nextDouble() - 0.5) * (distance * 2.5);
+			int cx = (int) Math.round(Math.cos(angle) * dist);
+			int cz = (int) Math.round(Math.sin(angle) * dist);
+			RandomSource search = r.fork();
+			tasks.add(CompletableFuture.supplyAsync(() -> ringChunk(placement, cx, cz, search)));
+			angle += Math.PI * 2.0 / spread;
+			if (++placed == spread) {
+				circle++;
+				placed = 0;
+				spread += 2 * spread / (circle + 1);
+				spread = Math.min(spread, count - i);
+				angle += r.nextDouble() * Math.PI * 2.0;
 			}
-		});
+		}
+		return tasks.stream().map(CompletableFuture::join).toList();
+	}
+
+	private ChunkPos ringChunk(ConcentricRingsStructurePlacement placement, int cx, int cz, RandomSource search) {
+		//? if >=26.3 {
+		/*var found = source.findBiomeHorizontal((cx << 4) + 8, 0, (cz << 4) + 8, 112, placement.preferredBiomes()::contains, search, random);
+		*///?} else {
+		var found = source.findBiomeHorizontal((cx << 4) + 8, 0, (cz << 4) + 8, 112, placement.preferredBiomes()::contains, search, sampler);
+		//?}
+		return found == null ? new ChunkPos(cx, cz) : new ChunkPos(found.getFirst().getX() >> 4, found.getFirst().getZ() >> 4);
 	}
 
 	public SeedWorld(long seed, String dimension) {
@@ -327,7 +351,7 @@ public final class SeedWorld {
 					}
 				}
 			} else if (set.placement() instanceof ConcentricRingsStructurePlacement rings) {
-				for (ChunkPos chunk : rings(holder, rings)) {
+				for (ChunkPos chunk : rings(rings)) {
 					int cx = chunk.getMinBlockX() >> 4;
 					int cz = chunk.getMinBlockZ() >> 4;
 					if (cx >= minCx && cx <= maxCx && cz >= minCz && cz <= maxCz) {

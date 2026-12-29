@@ -239,13 +239,13 @@ public final class SeedMaps {
 
 	private static void loop() {
 		while (true) {
+			Object next = null;
 			try {
 				Runnable job = JOBS.poll();
 				if (job != null) {
 					job.run();
 					continue;
 				}
-				Object next = null;
 				for (Object key : wanted) {
 					if (key instanceof TileKey t && !TILES.containsKey(t) || key instanceof CellKey c && !CELLS.containsKey(c)) {
 						next = key;
@@ -261,6 +261,11 @@ public final class SeedMaps {
 				compute(next);
 			} catch (Throwable t) {
 				LOGGER.warn("Seed map worker error", t);
+				if (next instanceof TileKey key) {
+					TILES.putIfAbsent(key, new Tile(null, null));
+				} else if (next instanceof CellKey key) {
+					CELLS.putIfAbsent(key, List.of());
+				}
 			}
 		}
 	}
