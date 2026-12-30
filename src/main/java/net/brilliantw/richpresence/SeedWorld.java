@@ -396,6 +396,24 @@ public final class SeedWorld {
 		return best;
 	}
 
+	public static boolean caveBiome(Holder<Biome> biome) {
+		String path = path(biome);
+		return path.endsWith("_caves") || path.equals("deep_dark");
+	}
+
+	public BlockPos nearestCave(Holder<Biome> target, int x, int z, int radius, int step) {
+		BlockPos best = null;
+		double bestDistance = Double.MAX_VALUE;
+		for (int band = -1; band <= 0; band++) {
+			BlockPos found = nearestBiome(target, x, WorldMaps.bandCenter(band), z, false, radius, step);
+			if (found != null && Math.hypot(found.getX() - x, found.getZ() - z) < bestDistance) {
+				bestDistance = Math.hypot(found.getX() - x, found.getZ() - z);
+				best = found;
+			}
+		}
+		return best;
+	}
+
 	public BlockPos nearestBiome(Holder<Biome> target, int x, int y, int z, boolean surface, int radius, int step) {
 		if (biome(x, y, z, surface) == target) {
 			return new BlockPos(x, y, z);

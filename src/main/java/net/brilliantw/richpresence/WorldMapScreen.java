@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 //? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 //?} else {
@@ -642,6 +643,9 @@ public final class WorldMapScreen extends Screen {
 				notice = "附近 12000 格內找不到" + name;
 			} else {
 				showTarget(pos.getX(), pos.getZ(), name);
+				if (view.dimension().equals("minecraft:overworld") && SeedWorld.caveBiome(biome)) {
+					view = WorldMaps.view(view.shard(), view.dimension(), WorldMaps.CAVE + Math.floorDiv(pos.getY(), WorldMaps.BAND));
+				}
 			}
 		});
 	}
@@ -1243,7 +1247,7 @@ public final class WorldMapScreen extends Screen {
 			chips.add(new HeaderChip(WorldMaps.dimensionLabel(dimension), dimension.equals(view.dimension()), () -> switchTo(view.shard(), dimension), chips.size() == group && group > 0 ? 10 : chips.isEmpty() ? 0 : 4));
 		}
 		WorldMaps.View surface = WorldMaps.view(view.shard(), view.dimension(), WorldMaps.SURFACE);
-		List<String> caves = MapStore.layers(surface.local()).stream().filter(WorldMaps::isCave).sorted(java.util.Comparator.comparingInt(WorldMaps::bandOf).reversed()).toList();
+		List<String> caves = Stream.concat(MapStore.layers(surface.local()).stream(), Stream.of(view.layer())).filter(WorldMaps::isCave).distinct().sorted(java.util.Comparator.comparingInt(WorldMaps::bandOf).reversed()).toList();
 		if (!caves.isEmpty()) {
 			String label = view.cave() ? WorldMaps.layerLabel(view) : "地表";
 			chips.add(new HeaderChip(label + " ▾", view.cave(), () -> {

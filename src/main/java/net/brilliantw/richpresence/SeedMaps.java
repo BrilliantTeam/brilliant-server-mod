@@ -168,7 +168,7 @@ public final class SeedMaps {
 	}
 
 	public static int sampleY(WorldMaps.View view) {
-		return surface(view) ? 64 : view.band() * WorldMaps.BAND + WorldMaps.BAND / 2;
+		return surface(view) ? 64 : WorldMaps.bandCenter(view.band());
 	}
 
 	public static SeedWorld world(WorldMaps.View view) {
@@ -286,7 +286,7 @@ public final class SeedMaps {
 				return;
 			}
 			boolean surface = t.layer().equals(WorldMaps.SURFACE) || !world.dimension().equals("minecraft:overworld");
-			int y = surface ? 64 : WorldMaps.bandOf(t.layer()) * WorldMaps.BAND + WorldMaps.BAND / 2;
+			int y = surface ? 64 : WorldMaps.bandCenter(WorldMaps.bandOf(t.layer()));
 			int step = step(t.lod());
 			int x0 = t.tx() * span(t.lod());
 			int z0 = t.tz() * span(t.lod());
@@ -429,7 +429,9 @@ public final class SeedMaps {
 		submit(() -> {
 			BlockPos found = null;
 			try {
-				found = world.nearestBiome(biome, x, y, z, surface, 12000, 32);
+				found = world.dimension().equals("minecraft:overworld") && SeedWorld.caveBiome(biome)
+						? world.nearestCave(biome, x, z, 12000, 32)
+						: world.nearestBiome(biome, x, y, z, surface, 12000, 32);
 			} catch (Throwable t) {
 				LOGGER.warn("Seed map search failed", t);
 			}

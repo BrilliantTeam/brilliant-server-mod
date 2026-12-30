@@ -44,6 +44,10 @@ public final class WorldMaps {
 		return isCave(layer) ? Integer.parseInt(layer.substring(CAVE.length())) : 0;
 	}
 
+	static int bandCenter(int band) {
+		return band * BAND + BAND / 2;
+	}
+
 	static int nextBand(Integer current, int feet) {
 		if (current != null && feet >= current * BAND - BAND_MARGIN && feet < (current + 1) * BAND + BAND_MARGIN) {
 			return current;

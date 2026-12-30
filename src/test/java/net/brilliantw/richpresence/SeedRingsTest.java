@@ -44,7 +44,7 @@ class SeedRingsTest {
 		}
 	}
 
-	private static void bindVanillaTags() throws Exception {
+	static void bindVanillaTags() throws Exception {
 		HolderLookup.RegistryLookup<Biome> biomes = SeedWorld.lookup().lookupOrThrow(Registries.BIOME);
 		Map<String, List<TagKey<Biome>>> tags = new HashMap<>();
 		for (Field field : BiomeTags.class.getFields()) {

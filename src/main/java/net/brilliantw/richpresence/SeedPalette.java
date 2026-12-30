@@ -85,6 +85,8 @@ public final class SeedPalette {
 			Map.entry("dripstone_caves", 0xFF8A6E52),
 			Map.entry("lush_caves", 0xFF5AA03A),
 			Map.entry("deep_dark", 0xFF123438),
+			Map.entry("ice_caves", 0xFF8CC8E8),
+			Map.entry("sulfur_caves", 0xFFC8BE46),
 			Map.entry("nether_wastes", 0xFF8E2E2A),
 			Map.entry("soul_sand_valley", 0xFF5E4638),
 			Map.entry("crimson_forest", 0xFFB01E1E),
