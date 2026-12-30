@@ -37,6 +37,7 @@
 		"BitmapProviderMixin",
 		"BitmapGlyphMixin",
 		"ItemContainerContentsMixin",
+		"ItemStackTemplateMixin",
 		"ItemTooltipImageMixin",
 		"ShulkerPinMixin",
 		"IMEPreeditOverlayMixin",
