@@ -33,6 +33,7 @@ import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageInputStream;
 import net.brilliantw.richpresence.mixin.BakedSheetGlyphAccessor;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.font.glyphs.BakedSheetGlyph;
 import org.w3c.dom.Node;
 
@@ -43,7 +44,7 @@ public final class StickerAnimator {
 	private static final float MAX_RATIO = 1.7f;
 	private static final HttpClient HTTP = RPConfig.HTTP_REDIRECT;
 
-	private record Info(String url, int x0, int y0, int x1, int y1) {}
+	private record Info(String url, int x0, int y0, int x1, int y1, int[] preview) {}
 
 	private record Frames(NativeImage[] images, int[] ends) {
 		int at(long now) {
@@ -64,24 +65,38 @@ public final class StickerAnimator {
 	}
 
 	private static final class Slot {
+		final int codepoint;
 		final Info info;
 		final GpuTexture texture;
 		final int x;
 		final int y;
 		final int width;
 		final int height;
+		NativeImage preview;
 		volatile Frames frames;
 		volatile boolean loading;
 		long failedAt;
 		int shown = -1;
 
-		Slot(Info info, GpuTexture texture, int x, int y, int width, int height) {
+		Slot(int codepoint, Info info, GpuTexture texture, int x, int y, int width, int height) {
+			this.codepoint = codepoint;
 			this.info = info;
 			this.texture = texture;
 			this.x = x;
 			this.y = y;
 			this.width = width;
 			this.height = height;
+		}
+
+		void close() {
+			if (frames != null) {
+				frames.close();
+				frames = null;
+			}
+			if (preview != null) {
+				preview.close();
+				preview = null;
+			}
 		}
 	}
 
@@ -93,6 +108,7 @@ public final class StickerAnimator {
 
 	static {
 		INFO.keySet().forEach(ANIMATED::set);
+		ExternalImages.eachCodepoint(ANIMATED::set);
 	}
 
 	private StickerAnimator() {}
@@ -102,7 +118,7 @@ public final class StickerAnimator {
 	}
 
 	private static Map<Integer, Info> load() {
-		Map<Integer, Info> info = new HashMap<>();
+		Map<Integer, Info> info = new java.util.concurrent.ConcurrentHashMap<>();
 		read(info, "/stickers.txt", parts -> parts.length >= 6 && parts[4].equals("gif") ? new String[] { parts[0], "https://media.discordapp.net/stickers/" + parts[3] + ".gif?size=320", parts[3], parts[5] } : null);		return info;
 	}
 
@@ -116,7 +132,7 @@ public final class StickerAnimator {
 				String[] box = parts[3].split(",");
 				int codepoint = Integer.parseInt(parts[0], 16);
 				if (box.length == 4 && parts[2].matches("\\d{1,20}") && codepoint <= 0xFFFF) {
-					info.put(codepoint, new Info(parts[1], Integer.parseInt(box[0]), Integer.parseInt(box[1]), Integer.parseInt(box[2]), Integer.parseInt(box[3])));
+					info.put(codepoint, new Info(parts[1], Integer.parseInt(box[0]), Integer.parseInt(box[1]), Integer.parseInt(box[2]), Integer.parseInt(box[3]), null));
 				}
 			});
 		} catch (Exception ignored) {
@@ -129,6 +145,32 @@ public final class StickerAnimator {
 
 	public static void seen(char c) {
 		SEEN.put((int) c, System.currentTimeMillis());
+	}
+
+	static int assign(int first, int count, String url, int[] preview) {
+		int chosen = first;
+		long oldest = Long.MAX_VALUE;
+		for (int codepoint = first; codepoint < first + count; codepoint++) {
+			Info info = INFO.get(codepoint);
+			if (info != null && info.url().equals(url)) {
+				seen((char) codepoint);
+				return codepoint;
+			}
+			long at = info == null ? -1 : SEEN.getOrDefault(codepoint, 0L);
+			if (at < oldest) {
+				chosen = codepoint;
+				oldest = at;
+			}
+		}
+		Info info = new Info(url, 0, 0, 0, 0, preview);
+		INFO.put(chosen, info);
+		seen((char) chosen);
+		Slot old = SLOTS.get(chosen);
+		if (old != null) {
+			SLOTS.put(chosen, new Slot(chosen, info, old.texture, old.x, old.y, old.width, old.height));
+			old.close();
+		}
+		return chosen;
 	}
 
 	public static void unbaked(int codepoint, Object glyph) {
@@ -149,9 +191,9 @@ public final class StickerAnimator {
 		int y = Math.round(sheet.brilliant$v0() * size);
 		int width = Math.round((sheet.brilliant$u1() - sheet.brilliant$u0()) * size);
 		int height = Math.round((sheet.brilliant$v1() - sheet.brilliant$v0()) * size);
-		Slot old = SLOTS.put(codepoint, new Slot(INFO.get(codepoint), texture, x, y, width, height));
-		if (old != null && old.frames != null) {
-			old.frames.close();
+		Slot old = SLOTS.put(codepoint, new Slot(codepoint, INFO.get(codepoint), texture, x, y, width, height));
+		if (old != null) {
+			old.close();
 		}
 	}
 
@@ -165,10 +207,16 @@ public final class StickerAnimator {
 			Slot slot = entry.getValue();
 			if (slot.texture.isClosed()) {
 				it.remove();
-				if (slot.frames != null) {
-					slot.frames.close();
-				}
+				slot.close();
 				continue;
+			}
+			int[] preview = slot.info.preview();
+			if (preview != null && slot.preview == null && preview.length == slot.width * slot.height) {
+				slot.preview = new NativeImage(slot.width, slot.height, false);
+				for (int i = 0; i < preview.length; i++) {
+					slot.preview.setPixel(i % slot.width, i / slot.width, preview[i]);
+				}
+				upload(slot, slot.preview);
 			}
 			long idle = now - SEEN.getOrDefault(entry.getKey(), 0L);
 			if (idle > FORGET_MS) {
@@ -219,17 +267,25 @@ public final class StickerAnimator {
 		}).whenComplete((frames, error) -> {
 			if (error != null || frames == null) {
 				slot.failedAt = System.currentTimeMillis();
-			} else {
-				slot.frames = frames;
+				slot.loading = false;
+				return;
 			}
-			slot.loading = false;
+			Minecraft.getInstance().execute(() -> {
+				if (SLOTS.get(slot.codepoint) == slot) {
+					slot.frames = frames;
+				} else {
+					frames.close();
+				}
+				slot.loading = false;
+			});
 		});
 	}
 
 	private static Frames frames(byte[] gif, Slot slot) {
 		List<Integer> delays = new ArrayList<>();
-		List<BufferedImage> canvases = decode(gif, slot.info, slot.width, slot.height, delays);
-		if (canvases == null || canvases.size() < 2) {
+		boolean external = slot.info.preview() != null;
+		List<BufferedImage> canvases = external ? decodeExternal(gif, slot.width, slot.height, delays) : decode(gif, slot.info, slot.width, slot.height, delays);
+		if (canvases == null || canvases.size() < (external ? 1 : 2)) {
 			return null;
 		}
 		NativeImage[] images = new NativeImage[canvases.size()];
@@ -251,10 +307,56 @@ public final class StickerAnimator {
 	}
 
 	static List<BufferedImage> decode(byte[] gif, int x0, int y0, int x1, int y1, int width, int height, List<Integer> delays) {
-		return decode(gif, new Info("", x0, y0, x1, y1), width, height, delays);
+		return decode(gif, new Info("", x0, y0, x1, y1, null), width, height, delays);
+	}
+
+	static List<BufferedImage> decodeExternal(byte[] data, int width, int height, List<Integer> delays) {
+		List<BufferedImage> canvases;
+		if (data.length > 10 && data[0] == 'G' && data[1] == 'I' && data[2] == 'F') {
+			canvases = decode(data, data[6] & 0xFF | (data[7] & 0xFF) << 8, data[8] & 0xFF | (data[9] & 0xFF) << 8, StickerAnimator::copy, delays);
+		} else {
+			try {
+				BufferedImage image = ImageIO.read(new ByteArrayInputStream(data));
+				canvases = image == null ? null : List.of(image);
+				delays.add(1000);
+			} catch (java.io.IOException e) {
+				return null;
+			}
+		}
+		if (canvases == null) {
+			return null;
+		}
+		java.awt.Rectangle box = new java.awt.Rectangle(-1, -1);
+		for (BufferedImage canvas : canvases) {
+			for (int y = 0; y < canvas.getHeight(); y++) {
+				for (int x = 0; x < canvas.getWidth(); x++) {
+					if (canvas.getRGB(x, y) >>> 24 >= 110) {
+						box.add(new java.awt.Rectangle(x, y, 1, 1));
+					}
+				}
+			}
+		}
+		return box.isEmpty() ? null : canvases.stream().map(canvas -> contain(canvas, box, width, height)).toList();
+	}
+
+	private static BufferedImage contain(BufferedImage canvas, java.awt.Rectangle box, int width, int height) {
+		double scale = Math.min((double) width / box.width, (double) height / box.height);
+		int w = Math.max(1, (int) Math.round(box.width * scale));
+		int h = Math.max(1, (int) Math.round(box.height * scale));
+		BufferedImage out = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = out.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+		g.drawImage(canvas.getSubimage(box.x, box.y, box.width, box.height), (width - w) / 2, height - h, w, h, null);
+		g.dispose();
+		return out;
 	}
 
 	private static List<BufferedImage> decode(byte[] gif, Info info, int width, int height, List<Integer> delays) {
+		return decode(gif, 320, 320, canvas -> fit(canvas, info, width, height), delays);
+	}
+
+	private static List<BufferedImage> decode(byte[] gif, int minWidth, int minHeight, java.util.function.UnaryOperator<BufferedImage> finish, List<Integer> delays) {
 		List<BufferedImage> canvases = new ArrayList<>();
 		try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(gif))) {
 			ImageReader reader = ImageIO.getImageReadersByFormatName("gif").next();
@@ -269,7 +371,7 @@ public final class StickerAnimator {
 				int left = attribute(descriptor, "imageLeftPosition", 0);
 				int top = attribute(descriptor, "imageTopPosition", 0);
 				if (canvas == null) {
-					canvas = new BufferedImage(Math.max(320, left + frame.getWidth()), Math.max(320, top + frame.getHeight()), BufferedImage.TYPE_INT_ARGB);
+					canvas = new BufferedImage(Math.max(minWidth, left + frame.getWidth()), Math.max(minHeight, top + frame.getHeight()), BufferedImage.TYPE_INT_ARGB);
 				}
 				String disposal = control == null ? "none" : control.getAttributes().getNamedItem("disposalMethod").getNodeValue();
 				int delay = attribute(control, "delayTime", 10);
@@ -277,7 +379,7 @@ public final class StickerAnimator {
 				Graphics2D g = canvas.createGraphics();
 				g.drawImage(frame, left, top, null);
 				g.dispose();
-				canvases.add(fit(canvas, info, width, height));
+				canvases.add(finish.apply(canvas));
 				delays.add(delay <= 1 ? 100 : delay * 10);
 				if (disposal.equals("restoreToBackgroundColor")) {
 					Graphics2D clear = canvas.createGraphics();

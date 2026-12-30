@@ -4,6 +4,7 @@ import net.brilliantw.richpresence.ChatHistoryScreen;
 import net.brilliantw.richpresence.ChatReply;
 import net.brilliantw.richpresence.ChatTabs;
 import net.brilliantw.richpresence.DiscordImageLinks;
+import net.brilliantw.richpresence.ExternalImages;
 import net.brilliantw.richpresence.ModSettings;
 import net.brilliantw.richpresence.RichPresenceModClient;
 import net.brilliantw.richpresence.PrivateMessages;
@@ -40,7 +41,7 @@ public abstract class ChatComponentMixin {
 	/*@ModifyVariable(method = "addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V", at = @At("HEAD"), argsOnly = true)
 	*///?}
 	private Component brilliant$shortenLinks(Component message) {
-		return RichPresenceModClient.featuresActive() ? DiscordImageLinks.shorten(message) : message;
+		return RichPresenceModClient.featuresActive() ? ExternalImages.apply(DiscordImageLinks.shorten(message)) : message;
 	}
 
 	//? if >=26.1 {
