@@ -32,7 +32,7 @@ public final class ExternalImages {
 		}
 
 		String download(String url) {
-			return url + (this == EMOJI ? "?size=64" : url.endsWith(".gif") ? "?size=160" : "?size=320&passthrough=false");
+			return url + (this == EMOJI ? "?size=64" : url.endsWith(".gif") ? "?size=160" : "");
 		}
 	}
 

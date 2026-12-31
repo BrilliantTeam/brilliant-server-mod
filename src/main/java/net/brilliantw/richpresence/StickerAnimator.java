@@ -12,14 +12,17 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashMap;
@@ -27,6 +30,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.zip.CRC32;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.metadata.IIOMetadataNode;
@@ -316,9 +320,12 @@ public final class StickerAnimator {
 			canvases = decode(data, data[6] & 0xFF | (data[7] & 0xFF) << 8, data[8] & 0xFF | (data[9] & 0xFF) << 8, StickerAnimator::copy, delays);
 		} else {
 			try {
-				BufferedImage image = ImageIO.read(new ByteArrayInputStream(data));
-				canvases = image == null ? null : List.of(image);
-				delays.add(1000);
+				canvases = decodeApng(data, delays);
+				if (canvases.isEmpty()) {
+					BufferedImage image = ImageIO.read(new ByteArrayInputStream(data));
+					canvases = image == null ? null : List.of(image);
+					delays.add(1000);
+				}
 			} catch (java.io.IOException e) {
 				return null;
 			}
@@ -337,6 +344,91 @@ public final class StickerAnimator {
 			}
 		}
 		return box.isEmpty() ? null : canvases.stream().map(canvas -> contain(canvas, box, width, height)).toList();
+	}
+
+	private static List<BufferedImage> decodeApng(byte[] png, List<Integer> delays) throws java.io.IOException {
+		List<BufferedImage> canvases = new ArrayList<>();
+		if (png.length < 33 || png[0] != (byte) 0x89) {
+			return canvases;
+		}
+		ByteBuffer in = ByteBuffer.wrap(png);
+		BufferedImage canvas = null;
+		ByteArrayOutputStream shared = new ByteArrayOutputStream();
+		ByteArrayOutputStream pixels = new ByteArrayOutputStream();
+		byte[] header = Arrays.copyOfRange(png, 16, 29);
+		ByteBuffer control = null;
+		for (int at = 8; at + 12 <= png.length && canvases.size() < 240;) {
+			int length = in.getInt(at);
+			if (length < 0 || length > png.length - at - 12) {
+				break;
+			}
+			String type = new String(png, at + 4, 4, StandardCharsets.US_ASCII);
+			int start = at + 8;
+			at = start + length + 4;
+			if (type.equals("PLTE") || type.equals("tRNS")) {
+				chunk(shared, type, Arrays.copyOfRange(png, start, start + length));
+			} else if (type.equals("IDAT") && control != null) {
+				pixels.write(png, start, length);
+			} else if (type.equals("fdAT") && control != null && length > 4) {
+				pixels.write(png, start + 4, length - 4);
+			} else if (type.equals("fcTL") && length >= 26 || type.equals("IEND")) {
+				if (control != null) {
+					if (canvas == null) {
+						canvas = new BufferedImage(Math.min(in.getInt(16), 512), Math.min(in.getInt(20), 512), BufferedImage.TYPE_INT_ARGB);
+					}
+					canvas = drawFrame(canvas, control, header, shared, pixels, canvases, delays);
+					pixels.reset();
+				}
+				control = type.equals("IEND") ? null : ByteBuffer.wrap(png, start, 26).slice();
+			}
+		}
+		return canvases;
+	}
+
+	private static BufferedImage drawFrame(BufferedImage canvas, ByteBuffer control, byte[] header, ByteArrayOutputStream shared, ByteArrayOutputStream pixels, List<BufferedImage> canvases, List<Integer> delays) throws java.io.IOException {
+		int width = control.getInt(4);
+		int height = control.getInt(8);
+		int left = control.getInt(12);
+		int top = control.getInt(16);
+		if (width <= 0 || height <= 0 || left < 0 || top < 0 || left + (long) width > canvas.getWidth() || top + (long) height > canvas.getHeight()) {
+			throw new java.io.IOException("APNG frame out of bounds");
+		}
+		ByteBuffer.wrap(header).putInt(width).putInt(height);
+		ByteArrayOutputStream out = new ByteArrayOutputStream();
+		out.writeBytes(new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' });
+		chunk(out, "IHDR", header);
+		shared.writeTo(out);
+		chunk(out, "IDAT", pixels.toByteArray());
+		chunk(out, "IEND", new byte[0]);
+		BufferedImage frame = ImageIO.read(new ByteArrayInputStream(out.toByteArray()));
+		int disposal = control.get(24);
+		BufferedImage previous = disposal == 2 ? copy(canvas) : null;
+		Graphics2D g = canvas.createGraphics();
+		if (control.get(25) == 0) {
+			g.setComposite(java.awt.AlphaComposite.Src);
+		}
+		g.drawImage(frame, left, top, null);
+		canvases.add(copy(canvas));
+		int divisor = Short.toUnsignedInt(control.getShort(22));
+		int delay = Short.toUnsignedInt(control.getShort(20)) * 1000 / (divisor == 0 ? 100 : divisor);
+		delays.add(delay <= 10 ? 100 : delay);
+		if (disposal == 1) {
+			g.setComposite(java.awt.AlphaComposite.Clear);
+			g.fillRect(left, top, width, height);
+		}
+		g.dispose();
+		return previous == null ? canvas : previous;
+	}
+
+	private static void chunk(ByteArrayOutputStream out, String type, byte[] data) {
+		byte[] name = type.getBytes(StandardCharsets.US_ASCII);
+		CRC32 crc = new CRC32();
+		crc.update(name);
+		crc.update(data);
+		out.writeBytes(ByteBuffer.allocate(4).putInt(data.length).array());
+		out.writeBytes(name);
+		out.writeBytes(data);
+		out.writeBytes(ByteBuffer.allocate(4).putInt((int) crc.getValue()).array());
 	}
 
 	private static BufferedImage contain(BufferedImage canvas, java.awt.Rectangle box, int width, int height) {
