@@ -14,11 +14,16 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
+import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Holder;
@@ -160,6 +165,73 @@ public final class ScriptExtras {
 	public static void sort(List<String> list, boolean descending) {
 		Comparator<String> order = ScriptEngine::compare;
 		list.sort(descending ? order.reversed() : order);
+	}
+
+	static boolean listMatches(String item, String needle, String mode) {
+		String want = needle.strip();
+		if (mode.equals("部分符合")) {
+			return !want.isEmpty() && item.toLowerCase(Locale.ROOT).contains(want.toLowerCase(Locale.ROOT));
+		}
+		return item.strip().equalsIgnoreCase(want);
+	}
+
+	static List<String> filter(List<String> list, String needle, String mode) {
+		return list.stream().filter(item -> listMatches(item, needle, mode)).toList();
+	}
+
+	static int indexOf(List<String> list, String needle, String mode) {
+		for (int i = 0; i < list.size(); i++) {
+			if (listMatches(list.get(i), needle, mode)) {
+				return i + 1;
+			}
+		}
+		return 0;
+	}
+
+	private static String fold(String item) {
+		return item.strip().toLowerCase(Locale.ROOT);
+	}
+
+	static List<String> distinct(List<String> list) {
+		Set<String> seen = new HashSet<>();
+		return list.stream().filter(item -> seen.add(fold(item))).toList();
+	}
+
+	static List<String> combine(List<String> first, List<String> second, String mode) {
+		Set<String> other = second.stream().map(ScriptExtras::fold).collect(Collectors.toSet());
+		return first.stream().filter(item -> other.contains(fold(item)) == mode.equals("都有的")).toList();
+	}
+
+	private static Map<String, Integer> counts(List<String> list) {
+		Map<String, Integer> counts = new LinkedHashMap<>();
+		list.forEach(item -> counts.merge(fold(item), 1, Integer::sum));
+		return counts;
+	}
+
+	static String most(List<String> list) {
+		Map<String, Integer> counts = counts(list);
+		String best = "";
+		int top = 0;
+		for (String item : list) {
+			int count = counts.get(fold(item));
+			if (count > top) {
+				top = count;
+				best = item;
+			}
+		}
+		return best;
+	}
+
+	static List<String> tally(List<String> list) {
+		Map<String, Integer> counts = counts(list);
+		return distinct(list).stream().map(item -> {
+			String key = key(item);
+			return (key.length() > 200 ? key.substring(0, 200) : key) + "=" + counts.get(fold(item));
+		}).toList();
+	}
+
+	static List<String> keys(List<String> list) {
+		return list.stream().filter(item -> item.indexOf('=') >= 0).map(item -> item.substring(0, item.indexOf('='))).toList();
 	}
 
 	private static String key(String key) {

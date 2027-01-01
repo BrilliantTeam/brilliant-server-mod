@@ -819,7 +819,7 @@ public final class ScriptEditorScreen extends Screen {
 					y += addPaletteBlock(named("list_all", name), x, y);
 				}
 				for (ScriptBlocks.Def def : ScriptBlocks.of(category)) {
-					if (def.id().startsWith("list_") && !def.id().equals("list_all") && available(def, group)) {
+					if (!def.id().startsWith("var_") && !def.id().equals("list_all") && available(def, group)) {
 						y += addPaletteBlock(Scripts.create(def), x, y);
 					}
 				}
@@ -1511,6 +1511,9 @@ public final class ScriptEditorScreen extends Screen {
 	private void openPopup(SlotBox slot) {
 		List<String> names = Scripts.names(slot.slot().kind(), Scripts.current());
 		List<String> options = names != null ? names : slot.slot().options();
+		if (slot.slot().kind() == ScriptBlocks.SlotKind.PROC) {
+			options = java.util.stream.Stream.concat(names.stream(), Scripts.data().groups.stream().filter(group -> group.enabled).flatMap(group -> Scripts.procsOf(group).stream())).distinct().toList();
+		}
 		if (options.isEmpty()) {
 			setStatus(switch (slot.slot().kind()) {
 				case LIST -> "還沒有清單，先到「變數」分類按「建立清單」";
@@ -1966,10 +1969,10 @@ public final class ScriptEditorScreen extends Screen {
 		for (Placed p : placed) {
 			SlotBox slot = shift ? null : view.slotAt(p.nodes(), mx, my);
 			if (slot != null && slot.slot().kind() != ScriptBlocks.SlotKind.BOOLEAN) {
-				if (slot.slot().kind() == ScriptBlocks.SlotKind.DROPDOWN || slot.slot().kind() == ScriptBlocks.SlotKind.VARIABLE) {
-					openPopup(slot);
-				} else {
+				if (slot.slot().kind() == ScriptBlocks.SlotKind.TEXT || slot.slot().kind() == ScriptBlocks.SlotKind.NUMBER) {
 					startEdit(slot);
+				} else {
+					openPopup(slot);
 				}
 				return true;
 			}

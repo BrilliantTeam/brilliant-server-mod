@@ -1860,6 +1860,82 @@ public final class ScriptEngine {
 					}
 				}
 			}
+			case "map_change" -> {
+				List<String> list = list(run, block, 0);
+				if (list != null) {
+					String key = cap(eval(run, block.args.get(1)));
+					double next = number(ScriptExtras.mapGet(list, key)) + number(eval(run, block.args.get(2)));
+					if (list.size() >= Scripts.MAX_LIST_ITEMS && !ScriptExtras.mapHas(list, key)) {
+						fail(block, "清單最多 " + Scripts.MAX_LIST_ITEMS + " 項，這次沒有加入");
+					} else {
+						ScriptExtras.mapSet(list, key, format(next));
+						valuesDirty = true;
+					}
+				}
+			}
+			case "list_remove" -> {
+				List<String> list = list(run, block, 0);
+				if (list != null) {
+					String needle = eval(run, block.args.get(1));
+					if (list.removeIf(item -> ScriptExtras.listMatches(item, needle, block.text(2)))) {
+						valuesDirty = true;
+					}
+				}
+			}
+			case "list_distinct" -> {
+				List<String> list = list(run, block, 0);
+				if (list != null) {
+					store(list, ScriptExtras.distinct(list));
+				}
+			}
+			case "list_reverse" -> {
+				List<String> list = list(run, block, 0);
+				if (list != null) {
+					java.util.Collections.reverse(list);
+					valuesDirty = true;
+				}
+			}
+			case "list_filter" -> {
+				List<String> from = list(run, block, 0);
+				List<String> to = list(run, block, 3);
+				if (from != null && to != null) {
+					store(to, ScriptExtras.filter(from, eval(run, block.args.get(1)), block.text(2)));
+				}
+			}
+			case "list_combine" -> {
+				List<String> first = list(run, block, 0);
+				List<String> second = list(run, block, 1);
+				List<String> to = list(run, block, 3);
+				if (first != null && second != null && to != null) {
+					store(to, ScriptExtras.combine(first, second, block.text(2)));
+				}
+			}
+			case "list_copy", "map_keys", "map_tally" -> {
+				List<String> from = list(run, block, 0);
+				List<String> to = list(run, block, 1);
+				if (from != null && to != null) {
+					store(to, switch (block.op) {
+						case "map_keys" -> ScriptExtras.keys(from);
+						case "map_tally" -> ScriptExtras.tally(from);
+						default -> from;
+					});
+				}
+			}
+			case "list_append" -> {
+				List<String> from = list(run, block, 0);
+				List<String> to = list(run, block, 1);
+				if (from != null && to != null && !from.isEmpty()) {
+					int room = Math.max(0, Scripts.MAX_LIST_ITEMS - to.size());
+					int total = from.size();
+					if (room > 0) {
+						to.addAll(List.copyOf(from.subList(0, Math.min(room, total))));
+						valuesDirty = true;
+					}
+					if (total > room) {
+						fail(block, "清單最多 " + Scripts.MAX_LIST_ITEMS + " 項，有 " + (total - room) + " 項沒有加入");
+					}
+				}
+			}
 			case "map_remove" -> {
 				List<String> list = list(run, block, 0);
 				if (list != null && ScriptExtras.mapRemove(list, eval(run, block.args.get(1)))) {
@@ -2331,17 +2407,14 @@ public final class ScriptEngine {
 			case "op_elapsed" -> format(System.currentTimeMillis() / 1000 - Math.round(number(arg(run, block, 0))));
 			case "op_time_format" -> ScriptExtras.timeFormat(number(arg(run, block, 0)), block.text(1));
 			case "list_index" -> {
-				String needle = arg(run, block, 0).strip();
-				List<String> items = listValue(run.group, block.text(1));
-				int found = 0;
-				for (int i = 0; i < items.size(); i++) {
-					if (items.get(i).strip().equalsIgnoreCase(needle)) {
-						found = i + 1;
-						break;
-					}
-				}
-				yield Integer.toString(found);
+				String needle = arg(run, block, 0);
+				yield Integer.toString(ScriptExtras.indexOf(listValue(run.group, block.text(1)), needle, block.text(2)));
 			}
+			case "list_count" -> {
+				String needle = arg(run, block, 0);
+				yield Integer.toString(ScriptExtras.filter(listValue(run.group, block.text(1)), needle, block.text(2)).size());
+			}
+			case "list_most" -> ScriptExtras.most(listValue(run.group, block.text(0)));
 			case "list_random" -> {
 				List<String> items = listValue(run.group, block.text(0));
 				yield items.isEmpty() ? "" : items.get(ThreadLocalRandom.current().nextInt(items.size()));
@@ -2566,10 +2639,11 @@ public final class ScriptEngine {
 				matcher.appendTail(out);
 				yield cap(out.toString());
 			}
-			case "list_sum", "list_max", "list_min" -> {
+			case "list_sum", "list_max", "list_min", "list_average" -> {
 				var numbers = listValue(run.group, block.text(0)).stream().filter(ScriptEngine::isNumber).mapToDouble(ScriptEngine::number);
 				yield switch (block.op) {
 					case "list_sum" -> format(numbers.sum());
+					case "list_average" -> numbers.average().stream().mapToObj(ScriptEngine::format).findFirst().orElse("");
 					case "list_max" -> numbers.max().stream().mapToObj(ScriptEngine::format).findFirst().orElse("");
 					default -> numbers.min().stream().mapToObj(ScriptEngine::format).findFirst().orElse("");
 				};
@@ -2640,8 +2714,8 @@ public final class ScriptEngine {
 			}
 			case "list_length" -> Integer.toString(listValue(run.group, block.text(0)).size());
 			case "list_contains" -> {
-				String needle = arg(run, block, 1).strip();
-				yield bool(listValue(run.group, block.text(0)).stream().anyMatch(item -> item.strip().equalsIgnoreCase(needle)));
+				String needle = arg(run, block, 1);
+				yield bool(ScriptExtras.indexOf(listValue(run.group, block.text(0)), needle, block.text(2)) > 0);
 			}
 			case "list_all" -> {
 				String joined = String.join(", ", listValue(run.group, block.text(0)));
@@ -3545,6 +3619,13 @@ public final class ScriptEngine {
 			return null;
 		}
 		return Scripts.data().listValues.computeIfAbsent(Scripts.listKey(run.group, name), key -> new ArrayList<>());
+	}
+
+	private static void store(List<String> target, List<String> values) {
+		List<String> copy = List.copyOf(values);
+		target.clear();
+		target.addAll(copy);
+		valuesDirty = true;
 	}
 
 	private static Scripts.Stack findProc(Run run, String name) {
