@@ -439,7 +439,7 @@ public final class StickerAnimator {
 		Graphics2D g = out.createGraphics();
 		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 		g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-		g.drawImage(canvas.getSubimage(box.x, box.y, box.width, box.height), (width - w) / 2, height - h, w, h, null);
+		g.drawImage(canvas.getSubimage(box.x, box.y, box.width, box.height), width == height ? (width - w) / 2 : 0, height - h, w, h, null);
 		g.dispose();
 		return out;
 	}

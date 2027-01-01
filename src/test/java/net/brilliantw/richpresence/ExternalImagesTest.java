@@ -49,6 +49,23 @@ class ExternalImagesTest {
 	}
 
 	@Test
+	void replacesAttachments() {
+		Style style = style("https://media.discordapp.net/attachments/1065528252166312006/1354725445408522274/a-b_1.png?ex=6a&is=6b&hm=0c&width=480&height=240&format=png")
+				.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("brilliant", "pixel_image")));
+		Component wide = Component.empty().setStyle(style).append("\uF234\uF10C\uF22F\uEE00\uF10D");
+		assertEquals("\uF400", ExternalImages.apply(wide).getString());
+		Component marked = Component.empty().setStyle(style.withInsertion(null))
+				.append(Component.literal("\uF234\uF10C").withStyle(part -> part.withInsertion(style.getInsertion())))
+				.append(Component.empty().setStyle(Style.EMPTY.withBold(false)).append(Component.literal("\uF22F\uEE00").withColor(0xFF0000))).append("\uF10D");
+		assertEquals("a\uF400b", ExternalImages.apply(Component.literal("a").append(marked).append("b")).getString());
+		int[] image = ExternalImages.decode(List.of(new ExternalImages.Run("\uF234\uF10C\uF22F\uEE00", 0xFF0000)), 144, 72).getFirst();
+		assertEquals(0xFFFF0000, image[143]);
+		int[] cell = ExternalImages.resize(image, 144, 72, 240, 120);
+		assertEquals(0xFFFF0000, cell[239]);
+		assertEquals(0, cell[0]);
+	}
+
+	@Test
 	void ignoresOtherAddresses() {
 		Component other = image("https://example.com/emojis/1354725445408522274.gif");
 		assertSame(other, ExternalImages.apply(other));
@@ -56,7 +73,7 @@ class ExternalImagesTest {
 
 	@Test
 	void decodesPixelsInOrder() {
-		int[] image = ExternalImages.decode(List.of(new ExternalImages.Run(RESERVE + "\uEE00", 0xFF0000), new ExternalImages.Run("\uF19D\uEE0F", 0x00FF00)), 32).getFirst();
+		int[] image = ExternalImages.decode(List.of(new ExternalImages.Run(RESERVE + "\uEE00", 0xFF0000), new ExternalImages.Run("\uF19D\uEE0F", 0x00FF00)), 32, 32).getFirst();
 		assertEquals(0xFFFF0000, image[0]);
 		assertEquals(0xFF00FF00, image[4 * 32 + 1]);
 	}

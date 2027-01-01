@@ -18,6 +18,22 @@
   },
   {
    "type": "bitmap",
+   "file": "brilliant-server-mod:font/external_media.png",
+   "height": 36,
+   "ascent": 35,
+   "chars": [
+    "\uf400\uf401\uf402\uf403",
+    "\uf404\uf405\uf406\uf407",
+    "\uf408\uf409\uf40a\uf40b",
+    "\uf40c\uf40d\uf40e\uf40f",
+    "\uf410\uf411\uf412\uf413",
+    "\uf414\uf415\uf416\uf417",
+    "\uf418\uf419\uf41a\uf41b",
+    "\uf41c\uf41d\uf41e\uf41f"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "brilliant-server-mod:font/external_emojis.png",
    "height": 8,
    "ascent": 7,
